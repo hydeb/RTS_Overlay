@@ -15,7 +15,7 @@ jobs:
       - name: Source, package policy and regression tests
         run: |
           set -eu
-          for file in offline/*.js; do node --check "$file"; done
+          for file in offline/*.js tests/mac/*.js; do node --check "$file"; done
           node --test tests/*.test.js
           python3 -B -m unittest discover -s tests -p '*_test.py' -v
       - name: Check reproducibility and archive integrity
@@ -90,6 +90,13 @@ jobs:
         if: matrix.os == 'ubuntu-24.04'
         timeout-minutes: 3
         run: python tests/firefox.py dist/RTS-Overlay-Offline.zip
+      - name: Test optional Mac check page and verify every shared payload file
+        if: matrix.os == 'ubuntu-24.04' || (runner.os == 'macOS' && runner.arch == 'ARM64')
+        timeout-minutes: 3
+        run: |
+          set -eu
+          python tools/package_mac_check.py
+          python tests/check_page.py
       - name: Retain screenshots and measurements for review
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

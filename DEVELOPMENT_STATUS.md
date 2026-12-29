@@ -11,7 +11,7 @@
 
 ## Platform evidence
 
-The [previous retry](https://github.com/hydeb/RTS_Overlay/actions/runs/52529651446) ended with no assigned worker on Apple Silicon macOS 26 or Intel macOS 15. Current CI adds Apple Silicon 15.8 and 27, checks the actual OS and architecture and runs visible Chrome at 2× density plus a system WebKit smoke test on Apple Silicon. See the live PR checks for the current results. An unassigned or cancelled job provides no compatibility evidence. The ZIP is unchanged.
+The [previous retry](https://github.com/hydeb/RTS_Overlay/actions/runs/52529651446) ended with no assigned worker on Apple Silicon macOS 26 or Intel macOS 15. Current CI adds Apple Silicon 15.8 and 27, checks the actual OS and architecture and runs visible Chrome at 2× density plus a system WebKit smoke test on Apple Silicon. See the live PR checks for the current results. An unassigned or cancelled job provides no compatibility evidence. The normal review ZIP is unchanged. An optional [Mac diagnostic kit](TEST_PLAN.md#apple-silicon-and-the-m2) adds a separate Mac-Check.html entry and two support files. It requires no installation. Its test results are local to the browser where it runs.
 
 Only successful jobs with the digest above appear here. Check the [live PR status](https://github.com/hydeb/RTS_Overlay/pull/1/checks) before promotion. Each Chromium test opened a fresh extracted ZIP offline, exercised local editing, timers, settings, team notes, inert content, two actual downloads and backup recovery, then opened and closed the overlay. The request monitor observed zero unexpected requests and no browser errors. Edge's built-in download UI is counted separately. Firefox used a narrower WebDriver smoke test.
 
