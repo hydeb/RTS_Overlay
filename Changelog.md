@@ -1,3 +1,10 @@
+# Unreleased · Offline AoE2 review build · 2026-12-28
+
+* Isolate AoE2 practice from legacy multi-game HTML, API imports, native hooks and release binaries.
+* Add bounded file validation, local editing, manual and timed progression, six practice guides, settings and local history.
+* Package source with GPL text, checksums and SPDX inventory. Add policy and browser checks.
+* Compatibility changes and release blockers are recorded in DEVELOPMENT_STATUS.md.
+
 # [2.16.0] - 2026.10.31
 * AoE4
     * Add Raiders of the North content.
