@@ -66,12 +66,25 @@ jobs:
         run: |
           python tools/package.py
           python tests/browser.py dist/RTS-Overlay-Offline.zip
+      - name: Repeat Intel macOS 26 checks in a visible Chrome window
+        if: matrix.os == 'macos-26-intel'
+        env:
+          PYTHONUTF8: '1'
+          BROWSER_CHANNEL: chrome
+          HEADED: '1'
+        run: python tests/browser.py dist/RTS-Overlay-Offline.zip --output browser-results/visible
+      - name: Exercise the same ZIP in preinstalled Firefox
+        if: matrix.os == 'ubuntu-24.04'
+        timeout-minutes: 3
+        run: python tests/firefox.py dist/RTS-Overlay-Offline.zip
       - name: Retain screenshots and measurements for review
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: offline-evidence-${{ matrix.os }}
           path: |
             browser-results/*.png
-            browser-results/result.json
+            browser-results/*.json
+            browser-results/visible/*.png
+            browser-results/visible/*.json
           if-no-files-found: error
           retention-days: 5
