@@ -20,7 +20,7 @@ Use one UTF-8 JSON object per file. A minimal guide looks like this.
 
 ## Schema and limits
 
-The executable schema is [offline/orders.js](offline/orders.js). Both input and compact normalized output must fit in 262,144 UTF-8 bytes. A leading BOM is accepted. Each object is limited to 48 unique fields, and nesting is limited to eight arrays or objects. Duplicate names, Object.prototype property names, `prototype` and `toJSON` are rejected at every level. Text limits count UTF-16 code units. Text excludes isolated surrogates, C0/C1 controls except tab, LF and CR, DEL, directional embeddings, overrides and isolates.
+The executable schema is `orders.js`. Both input and compact normalized output must fit in 262,144 UTF-8 bytes. A leading BOM is accepted. Each object is limited to 48 unique fields, and nesting is limited to eight arrays or objects. Duplicate names, Object.prototype property names, `prototype` and `toJSON` are rejected at every level. Text limits count UTF-16 code units. Text excludes isolated surrogates, C0/C1 controls except tab, LF and CR, DEL, directional embeddings, overrides and isolates.
 
 | Field | Accepted values |
 | --- | --- |

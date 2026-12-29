@@ -1,0 +1,549 @@
+// SPDX-License-Identifier: GPL-3.0-only
+(() => {
+  'use strict';
+  // Retain references when the practice panel moves to a second document.
+  const ui = Object.fromEntries(Array.from(document.querySelectorAll('[id]'), el => [el.id, el]));
+  const { settings, defaults, choices, ranges, Clock, stamp, timed, stepAt } = Session;
+  const { parse, seconds, estimate, MAX_BYTES } = Orders;
+  const icons = {
+    search:'M17 17l5 5M19 11a8 8 0 1 1-16 0 8 8 0 1 1 16 0',
+    clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2',
+    settings:'M3 7h6m4 0h8M3 17h10m4 0h4M9 4v6h4V4ZM13 14v6h4v-6Z',
+    plus:'M12 4v16M4 12h16', close:'M5 5l14 14M5 19 19 5', left:'M15 5l-7 7 7 7',
+    upload:'M12 16V3m-6 6 6-6 6 6M4 15v6h16v-6',
+    download:'M12 3v13m-6-6 6 6 6-6M4 15v6h16v-6',
+    pip:'M10 19H3V4h18v6m-9 2h10v8H12z',edit:'m4 16 12-12 4 4L8 20l-5 1zM13 7l4 4',
+    print:'M6 9V3h12v6M6 17H2V9h20v8h-4M6 14h12v7H6Z',
+    reset:'M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7',
+    play:'M6 4v16l13-8Z',pause:'M8 5v14m8-14v14',
+    star:'m12 2 3 6.4 7 1-5 5 1.2 7-6.2-3.3-6.2 3.3L7 14.4l-5-5 7-1Z',
+    horse:'M4 21h16l-2-10-4-6L9 2v4l-7 7 3 3 6-3-1 3-6 5ZM10 9h.3',
+    bow:'M3 4q18-1 17 17L3 4ZM3 21 20 4m-6 0h6v6',
+    castle:'M3 21V4h3v3h3V4h6v3h3V4h3v17h-6v-5a3 3 0 0 0-6 0v5Z',
+    book:'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14',
+    villagers:'M16 21v-3a6 6 0 0 0-12 0v3zm-2-15a4 4 0 1 1-8 0 4 4 0 1 1 8 0M17 4q5 3 0 6m1 3q4 1 4 7',
+    food:'M12 8C2 1-1 14 7 21l5-1 5 1C25 14 22 1 12 8ZM12 8Q11 1 6 2M13 5l5-3',
+    wood:'M12 2 5 11h3l-5 7h18l-5-7h3ZM12 18v4',
+    gold:'M3 12 7 5h10l4 7-9 9Zm0 0h18M12 5l-3 7 3 9 3-9Z',
+    stone:'M2 17 7 6l9-2 6 12-6 4H6ZM7 6l6 5 3-7M13 11l3 9',
+    builder:'m3 19 11-11 3 3L6 22zM9 6l4-4 9 9-4 4Z',
+  };
+  function el(tag, text, cls) {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  }
+  function icon(key) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('aria-hidden','true');
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', icons[key]);
+    svg.append(path);
+    return svg;
+  }
+  document.querySelectorAll('[data-icon]').forEach(node => node.prepend(icon(node.dataset.icon)));
+  function button(text, action, cls) {
+    const node = el('button',text,cls);
+    node.onclick = action;
+    return node;
+  }
+  function label(name, input) {
+    const node = el('label',name);
+    node.append(input);
+    return node;
+  }
+  function input(value, type = 'text') {
+    const field = el('input');
+    field.type = type;
+    field.value = value;
+    return field;
+  }
+  function attempt(action) {
+    try { action(); } catch (error) { ui.error.textContent = error.message; }
+  }
+  function modal(title) {
+    ui.heading.textContent = title;
+    ui.error.textContent = '';
+    ui.body.replaceChildren();
+    if (!ui.dialog.open) ui.dialog.showModal();
+  }
+  ui.close.onclick = () => ui.dialog.close();
+
+  const prefix = 'rts.offline.v1.';
+  const stringify = JSON.stringify;
+  function notice(text) { ui.message.textContent = text; }
+  function read(key, fallback, validate, limit = 4096) {
+    try {
+      const raw = localStorage.getItem(prefix + key);
+      if (raw === null) return fallback;
+      if (raw.length > limit) throw Error();
+      return validate(JSON.parse(raw));
+    } catch {
+      notice('Some local data could not be loaded. Export changes before closing.');
+      return fallback;
+    }
+  }
+  function store(key, data) {
+    try { localStorage.setItem(prefix + key, stringify(data)); }
+    catch { notice('Storage unavailable or full. Export your changes before closing.'); }
+  }
+  function list(value, length) {
+    if (!Array.isArray(value) || value.length > length) throw Error();
+    return value;
+  }
+  let prefs = read('settings',defaults,settings);
+  let custom = read('library',[], rows => list(rows,50).map(x => parse(stringify(x))), 2000000);
+  let stars = read('favorites',[], rows => list(rows,100).filter(x => typeof x === 'string'), 30000);
+  let history = read('runs',[], rows => list(rows,100).filter(row =>
+    row && typeof row.name === 'string' && typeof row.profile === 'string' &&
+    Number.isFinite(row.time) && Number.isSafeInteger(row.date) && row.date > 0 &&
+    row.date < 8640000000000000),100000);
+  const builtins = Guides.map(g => parse(stringify(g)));
+  const clock = new Clock(prefs.speed);
+  const all = () => [...builtins,...custom];
+  const civ = g => [g.civilization].flat().join(', ');
+  const tags = g => [civ(g),g.map,g.team,g.role,g.difficulty].filter(Boolean).join('  ·  ');
+  let active = builtins[0], step = 0, times = [], filter = 'all', finished = false;
+  let interval, child, lastReminder = 0;
+  const steps = () => active.build_order;
+  const fav = g => stars.includes(g.name);
+  function library() {
+    const q = ui.query.value.trim().toLowerCase();
+    const matches = all().filter(g => (filter === 'all' || (filter === 'mine' ? custom.includes(g) : fav(g))) &&
+      [g.name,tags(g),g.description].join(' ').toLowerCase().includes(q));
+    ui.library.replaceChildren();
+    for (const g of matches) {
+      const row = el('div',undefined,'entry');
+      const choose = button('', () => select(g));
+      choose.setAttribute('aria-pressed', g === active);
+      const info = el('span');
+      info.append(el('strong', g.name), el('small', [civ(g),g.team,g.role].filter(Boolean).join(' · ')));
+      const mark = el('span',undefined,'seal');
+      mark.append(icon(['horse','bow','castle','horse','bow'][builtins.indexOf(g)] || 'book'));
+      choose.append(mark,info);
+      const star = button('', () => {
+        stars = fav(g) ? stars.filter(name => name !== g.name) : [...stars,g.name];
+        store('favorites',stars);
+        library();
+      },'star');
+      star.append(icon('star'));
+      star.setAttribute('aria-label','Favorite ' + g.name);
+      star.setAttribute('aria-pressed',fav(g));
+      row.append(choose,star);
+      ui.library.append(row);
+    }
+    if (!matches.length) ui.library.append(el('p','No matching builds. Try another filter.','hint'));
+  }
+  ui.query.oninput = library;
+  const filters = document.querySelectorAll('[data-filter]');
+  filters.forEach(b => b.onclick = () => {
+    filter = b.dataset.filter;
+    filters.forEach(other => other.setAttribute('aria-pressed',other === b));
+    library();
+  });
+
+  function displayNotes(line) {
+    // Replace recognized upstream icon tags with readable labels, never URLs.
+    return line.replace(/@(?:[\w-]+\/)+([\w-]+?)(?:DE)?(?:_alpha)?(?:\.webp)?@/gi,
+      (_, name) => '[' + name.replaceAll('_',' ').replace(/([a-z])([A-Z])/g,'$1 $2') + ']');
+  }
+  function select(g) {
+    active = g;
+    times = steps().map(s => seconds(s.time));
+    ui.title.textContent = ui.miniTitle.textContent = g.name;
+    ui.tags.textContent = tags(g);
+    ui.summary.textContent = g.description || [g.author, g.version].filter(Boolean).join(' · ');
+    ui.remove.hidden = !custom.includes(g);
+    ui.auto.disabled = !timed(times);
+    ui.auto.checked = false;
+    ui.auto.parentNode.title = ui.auto.disabled ? 'Add ordered times to every step to enable' : 'Follow the practice clock';
+    ui.sequence.replaceChildren();
+    steps().forEach((s,i) => {
+      const item = el('li');
+      const jump = button('', () => move(i));
+      jump.append(el('span',String(i+1),'number'),el('time',s.time || '—'),
+        el('span',displayNotes(s.notes.join(' · ')) || 'No instructions'),el('small',s.villager_count < 0 ? '' : s.villager_count + ' vill.'));
+      item.append(jump);
+      ui.sequence.append(item);
+    });
+    library();
+    reset();
+  }
+  function render() {
+    const s = steps()[step], n = steps().length;
+    ui.stage.textContent = finished ? 'Practice complete' : 'Step ' + (step+1) + ' of ' + n + (s.time ? '   /   ' + s.time : '');
+    ui.age.textContent = ['','Dark Age','Feudal Age','Castle Age','Imperial Age'][s.age] || '';
+    const delta = Math.floor(clock.read()) - times[step];
+    ui.comparison.textContent = !prefs.timer || times[step] === null || (!clock.read() && !finished)
+      ? '' : (finished ? 'Finish' : 'Step entry') + ' · ' + (delta === 0 ? 'On target' :
+        stamp(Math.abs(delta)) + (delta < 0 ? ' early' : ' late'));
+    ui.notes.replaceChildren();
+    if (finished) ui.notes.append(el('strong',active.name + '  ·  ' + stamp(clock.read())));
+    else {
+      s.notes.forEach((note,i) => ui.notes.append(el(i ? 'p' : 'strong',displayNotes(note))));
+      if (!s.notes.length) ui.notes.append(el('strong','Check villager allocation.'));
+    }
+    ui.resources.replaceChildren();
+    for (const [key,value] of Object.entries({villagers:s.villager_count,...s.resources})) {
+      const stat = el('div',undefined,key);
+      stat.append(icon(key),el('b',value < 0 ? '–' : value),el('small',key === 'builder' ? 'Builders' : key));
+      ui.resources.append(stat);
+    }
+    const next = steps()[step+1];
+    ui.upcoming.replaceChildren();
+    if (next && !finished && prefs.preview) {
+      ui.upcoming.append(el('b','Up next'),el('span',displayNotes(next.notes[0] || 'Check allocation')));
+    }
+    ui.next.textContent = finished ? 'Practice again' : next ? 'Next step  →' : 'Finish';
+    ui.previous.disabled = step === 0 || finished;
+    ui.play.disabled = ui.plus.disabled = ui.minus.disabled = finished;
+    ui.auto.disabled = finished || !timed(times);
+    ui.progress.max = n;
+    ui.progress.value = finished ? n : step;
+    Array.from(ui.sequence.children).forEach((item,i) => {
+      item.classList.toggle('past',finished || i < step);
+      item.firstChild.setAttribute('aria-current',!finished && i === step ? 'step' : 'false');
+    });
+  }
+  function move(i) {
+    if (i < 0 || i >= steps().length) return;
+    if (finished) reset();
+    ui.auto.checked = false;
+    step = i;
+    render();
+  }
+  function tick() {
+    const t = Math.floor(clock.read());
+    const reading = stamp(t);
+    if (ui.elapsed.textContent !== reading) ui.elapsed.textContent = reading;
+    if (ui.auto.checked && !finished) {
+      const current = stepAt(times,t);
+      if (current !== step) { step = current; render(); }
+    }
+    if (prefs.remind && t >= lastReminder + prefs.remind) {
+      lastReminder = t;
+      ui.reminder.textContent = 'Check your queue and housing.';
+    } else if (!prefs.remind || t < lastReminder || t >= lastReminder + 5) {
+      ui.reminder.textContent = '';
+      if (t < lastReminder) lastReminder = t;
+    }
+  }
+  function sync() {
+    clearInterval(interval);
+    if (clock.running) interval = setInterval(tick,200);
+    ui.play.replaceChildren(icon(clock.running ? 'pause' : 'play'));
+    ui.play.title = clock.running ? 'Pause timer' : 'Start timer';
+    ui.play.setAttribute('aria-label',ui.play.title);
+    tick();
+  }
+  function reset() {
+    clock.reset();
+    lastReminder = 0;
+    ui.reminder.textContent = '';
+    ui.auto.checked = finished = false;
+    step = 0;
+    sync();
+    render();
+  }
+  ui.play.onclick = () => { clock.running ? clock.pause() : clock.resume(); sync(); };
+  ui.minus.onclick = () => { clock.set(clock.read()-1); tick(); };
+  ui.plus.onclick = () => { clock.set(clock.read()+1); tick(); };
+  ui.reset.onclick = reset;
+  ui.auto.onchange = tick;
+  ui.previous.onclick = () => move(step-1);
+  ui.next.onclick = () => {
+    if (finished) return reset();
+    if (step+1 < steps().length) return move(step+1);
+    clock.pause();
+    finished = true;
+    ui.auto.checked = false;
+    sync();
+    render();
+    history.unshift({profile:prefs.profile,name:active.name,time:Math.floor(clock.read()),date:Date.now()});
+    history = history.slice(0,100);
+    store('runs',history);
+  };
+
+  function download(data,name) {
+    const a = el('a');
+    const url = URL.createObjectURL(new Blob([stringify(data)],{type:'application/json'}));
+    a.href = url;
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url),30000);
+  }
+  ui.export.onclick = () => download(active,'build-order.json');
+  ui.print.onclick = () => window.print();
+  function save(g, original) {
+    if (all().some(other => other !== original && other.name === g.name))
+      throw Error('This name is already in use. Choose another name to keep both guides.');
+    const updated = original ? custom.map(old => old === original ? g : old) : [...custom,g];
+    if (updated.length > 50 || stringify(updated).length > 2000000)
+      throw Error('Library full. Export and delete an unused custom build first.');
+    if (original && fav(original)) {
+      stars = stars.map(name => name === original.name ? g.name : name);
+      store('favorites',stars);
+    }
+    custom = updated;
+    notice('Added to your library. Export a copy to keep it permanently.');
+    store('library',custom);
+    ui.query.value = '';
+    filters[0].click();
+    select(g);
+  }
+  ui.remove.onclick = () => {
+    if (!custom.includes(active) || !confirm('Delete this custom build from this browser?')) return;
+    custom = custom.filter(g => g !== active);
+    stars = stars.filter(name => name !== active.name);
+    store('library',custom);
+    store('favorites',stars);
+    select(builtins[0]);
+    notice('Custom build removed.');
+  };
+  async function fileText(file,max) {
+    if (!file || file.size > max) throw Error('Choose a single JSON file up to ' + (max/1024) + ' KiB.');
+    const bytes = await file.arrayBuffer();
+    return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+  }
+  async function load(file) {
+    try {
+      const g = parse(await fileText(file,MAX_BYTES));
+      if (all().some(other => other.name === g.name)) return editor(g,null);
+      save(g);
+    } catch (error) { notice(error.message); }
+  }
+  ui.import.onclick = () => ui.file.click();
+  ui.file.onchange = () => { if (ui.file.files.length) load(ui.file.files[0]); ui.file.value = ''; };
+  document.ondragover = e => e.preventDefault();
+  document.ondrop = e => {
+    e.preventDefault();
+    if (ui.dialog.open) return;
+    if (e.dataTransfer.files.length === 1) load(e.dataTransfer.files[0]);
+    else notice('Drop one JSON file at a time.');
+  };
+  function editor(g,original) {
+    modal(original ? 'Edit build order' : 'New build order');
+    const draft = JSON.parse(stringify(g));
+    if (!original && all().some(x => x.name === draft.name)) draft.name = draft.name.slice(0,152) + ' (copy)';
+    let i = 0;
+    const fields = el('div',undefined,'grid');
+    for (const key of ['name','civilization','map','difficulty','team','role','version','description','author','source']) {
+      const field = input(key === 'civilization' ? civ(draft) : draft[key]);
+      field.maxLength = {name:160,civilization:6500,description:2048,author:160,source:2048}[key] || 80;
+      field.oninput = () => {
+        draft[key] = key === 'civilization' && field.value.includes(',') ? field.value.split(',').map(v => v.trim()) : field.value;
+      };
+      fields.append(label(key === 'civilization' ? 'Civilizations (comma separated)' : key,field));
+    }
+    const card = el('section',undefined,'card');
+    const rows = draft.build_order;
+    function showStep() {
+      const row = rows[i];
+      const options = el('div',undefined,'row');
+      const back = button('Previous',() => { i--; showStep(); });
+      const forward = button('Next',() => { i++; showStep(); });
+      back.disabled = !i;
+      forward.disabled = i === rows.length - 1;
+      options.append(back,el('strong','Step ' + (i+1) + ' / ' + rows.length),forward);
+      const stats = el('div',undefined,'stats');
+      for (const key of ['time','age','villager_count','food','wood','gold','stone','builder']) {
+        const container = Object.hasOwn(row,key) ? row : row.resources;
+        const field = input(container[key],key === 'time' ? 'text' : 'number');
+        field.placeholder = 'm:ss';
+        field.oninput = () => { container[key] = key === 'time' ? field.value : field.valueAsNumber; };
+        stats.append(label(key === 'villager_count' ? 'Villagers' : key,field));
+      }
+      const notes = el('textarea');
+      notes.rows = 4;
+      notes.maxLength = 32800;
+      notes.value = row.notes.join('\n');
+      notes.oninput = () => { row.notes = notes.value.split('\n'); };
+      const commands = el('div',undefined,'actions');
+      const add = button('Add step',() => {
+        const copy = JSON.parse(stringify(row));
+        copy.time = '';
+        copy.notes = [''];
+        rows.splice(++i,0,copy);
+        showStep();
+      });
+      add.disabled = rows.length >= 512;
+      const remove = button('Remove step',() => {
+        rows.splice(i,1);
+        i = Math.min(i,rows.length-1);
+        showStep();
+      });
+      remove.disabled = rows.length === 1;
+      const up = button('Move up',() => {
+        [rows[i-1],rows[i]] = [rows[i],rows[i-1]];
+        i--;
+        showStep();
+      });
+      up.disabled = i === 0;
+      commands.append(add,remove,up);
+      card.replaceChildren(options,stats,label('Instructions (one per line)',notes),commands);
+    }
+    showStep();
+    const actions = el('div',undefined,'actions');
+    actions.append(button('Save build',() => attempt(() => {
+      save(parse(stringify(draft)),original);
+      ui.dialog.close();
+    }),'primary'),button('Estimate times',() => attempt(() => {
+      const computed = estimate(draft);
+      computed.build_order.forEach((row,j) => { rows[j].time = row.time; });
+      ui.error.textContent = 'Draft times updated using a single town center.';
+      showStep();
+    })),button('Edit JSON',() => {
+      modal('Edit JSON');
+      const raw = el('textarea');
+      raw.rows = 18;
+      raw.maxLength = MAX_BYTES;
+      raw.value = stringify(draft);
+      raw.setAttribute('aria-label','Guide JSON');
+      ui.body.append(raw,button('Review build',() => attempt(() => editor(parse(raw.value),original))));
+    }));
+    ui.body.append(fields,card,actions);
+  }
+  ui.new.onclick = () => editor(parse(stringify({name:'New strategy',build_order:[
+    {villager_count:3,age:1,resources:{food:3,wood:0,gold:0,stone:0},notes:[''],time:'0:00'},
+  ]})),null);
+  ui.edit.onclick = () => editor(active,custom.includes(active) ? active : null);
+  ui.history.onclick = () => {
+    modal(prefs.profile + ' · Practice');
+    const runs = history.filter(row => row.profile === prefs.profile);
+    ui.body.append(el('p',runs.length + ' completions in recent history. Finish a build to log a run.'));
+    for (const run of runs) {
+      const row = el('div',undefined,'run');
+      row.append(el('strong',run.name),el('span',new Date(run.date).toLocaleDateString()),el('time',stamp(run.time)));
+      ui.body.append(row);
+    }
+    if (runs.length) ui.body.append(button('Clear profile history',() => {
+      if (!confirm('Delete all recent runs for this profile?')) return;
+      history = history.filter(row => row.profile !== prefs.profile);
+      store('runs',history);
+      ui.dialog.close();
+    }));
+  };
+  function apply() {
+    clock.rate(prefs.speed);
+    document.body.dataset.theme = prefs.theme;
+    document.body.dataset.accent = prefs.accent;
+    document.body.dataset.side = prefs.position;
+    ui.panel.classList.toggle('dense',prefs.dense);
+    for (const key of ['font','icon','width','height']) ui.panel.style.setProperty('--'+key,prefs[key]+'px');
+    ui.panel.style.setProperty('--opacity',String(prefs.opacity/100));
+    ui.timer.hidden = !prefs.timer;
+    ui.auto.parentNode.hidden = !prefs.timer;
+    if (child && !child.closed) {
+      child.document.body.dataset.theme = prefs.theme;
+      child.document.body.dataset.accent = prefs.accent;
+    }
+    if (!prefs.timer) { ui.auto.checked = false; clock.pause(); }
+    sync();
+    render();
+  }
+  function configure(config) {
+    modal('Settings');
+    const grid = el('div',undefined,'grid');
+    const draft = {...config};
+    const names = {
+      profile:'Practice profile',theme:'Theme',accent:'Accent',position:'Compact side',width:'Width (px)',
+      height:'Height (px)',opacity:'Panel opacity (%)',font:'Step text (px)',icon:'Icon size (px)',
+      speed:'Clock speed',remind:'Queue reminder',timer:'Show timer',preview:'Show next step',dense:'Compact spacing',
+    };
+    for (const [key,name] of Object.entries(names)) {
+      const value = draft[key];
+      let field;
+      if (choices[key]) {
+        field = el('select');
+        for (const choice of choices[key]) {
+          const desc = key === 'remind' ? (choice ? choice + ' seconds' : 'Off') : key === 'speed' ? choice+'×' : choice;
+          const option = el('option',desc);
+          option.value = choice;
+          field.append(option);
+        }
+        field.value = value;
+      } else if (ranges[key]) {
+        field = input(value,'number');
+        [field.min,field.max] = ranges[key];
+        field.title = field.min + ' to ' + field.max;
+      } else if (key === 'profile') {
+        field = input(value);
+        field.maxLength = 32;
+      } else {
+        field = input('','checkbox');
+        field.checked = value;
+      }
+      field.oninput = () => {
+        draft[key] = typeof value === 'number' ? Number(field.value) : typeof value === 'boolean' ? field.checked : field.value;
+      };
+      grid.append(label(name,field));
+    }
+    const file = input('','file');
+    file.accept = '.json';
+    file.hidden = true;
+    file.onchange = async () => {
+      try { configure(settings(JSON.parse(await fileText(file.files[0],4096)))); }
+      catch { ui.error.textContent = 'Invalid settings. Choose a settings export up to 4 KiB.'; }
+    };
+    const actions = el('div',undefined,'actions');
+    actions.append(button('Apply',() => attempt(() => {
+      prefs = settings(draft);
+      store('settings',prefs);
+      apply();
+      ui.dialog.close();
+    }),'primary'),button('Defaults',() => configure(defaults)),button('Export settings',() => download(prefs,'overlay-settings.json')),
+    button('Import settings',() => file.click()),file);
+    ui.body.append(grid,actions,el('p','The timer runs independently of the game. The default 1.608× follows upstream. Shortcuts work with the guide focused. Use ← and → for steps, T for the timer and Esc to exit compact mode.','hint'));
+  }
+  ui.settings.onclick = () => configure(prefs);
+
+  function keys(e) {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || ui.dialog.open ||
+      e.target.closest('input,textarea,select,[contenteditable]')) return;
+    const action = {ArrowRight:ui.next,ArrowLeft:ui.previous,t:prefs.timer && ui.play,Escape:ui.restore}[e.key];
+    if (action && typeof action.click === 'function') { e.preventDefault(); action.click(); }
+  }
+  document.addEventListener('keydown',keys);
+  function restore() {
+    document.body.classList.remove('compact');
+    ui.detached.hidden = true;
+    ui.slot.prepend(ui.panel);
+    child = null;
+  }
+  ui.restore.onclick = () => { if (child) child.close(); restore(); };
+  function compact() {
+    document.body.classList.add('compact');
+    ui.panel.scrollIntoView();
+  }
+  ui.compact.onclick = () => {
+    if (child && !child.closed) child.close();
+    restore();
+    compact();
+  };
+  ui.overlay.onclick = async () => {
+    if (child && !child.closed) { child.focus(); return; }
+    if (!window.documentPictureInPicture) return compact();
+    try {
+      const win = await window.documentPictureInPicture.requestWindow({width:prefs.width,height:prefs.height});
+      child = win;
+      const doc = win.document;
+      const css = doc.createElement('link');
+      css.rel = 'stylesheet';
+      css.href = document.querySelector('link[rel=stylesheet]').href;
+      css.onerror = () => { win.close(); restore(); compact(); };
+      doc.head.append(css);
+      doc.body.className = 'compact pip';
+      doc.body.dataset.theme = prefs.theme;
+      doc.body.dataset.accent = prefs.accent;
+      doc.addEventListener('keydown',keys);
+      doc.body.append(ui.panel);
+      ui.detached.hidden = false;
+      win.addEventListener('pagehide',() => { if (child === win) restore(); },{once:true});
+    } catch { if (child) child.close(); restore(); compact(); }
+  };
+  select(active);
+  apply();
+})();
