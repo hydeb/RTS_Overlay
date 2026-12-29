@@ -38,7 +38,7 @@ jobs:
           - {os: ubuntu-24.04, channel: chrome}
           - {os: macos-26, channel: chrome}
           - {os: macos-15-intel, channel: chrome}
-          - {os: macos-26-intel, channel: chrome}
+          - {os: macos-26-intel, channel: chrome, headed: '1'}
           - {os: windows-2025, channel: chrome}
           - {os: windows-11-arm, channel: msedge}
     runs-on: ${{ matrix.os }}
@@ -57,6 +57,7 @@ jobs:
       - name: Build and run extracted ZIP offline
         env:
           PYTHONUTF8: '1'
+          HEADED: ${{ matrix.headed }}
           BROWSER_CHANNEL: ${{ matrix.channel }}
         run: |
           python tools/package.py

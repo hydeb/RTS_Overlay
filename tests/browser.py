@@ -14,6 +14,7 @@ from pathlib import Path
 import re
 import platform
 import stat
+import traceback
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 from zipfile import ZipFile
@@ -196,7 +197,7 @@ def exercise(page, entry, output, report):
     expect(page.locator("#notes")).to_contain_text(note)
     expect(page.locator("#title em, #notes em")).to_have_count(0)
     print("Checking Blob export", flush=True)
-    with page.expect_download() as pending:
+    with page.expect_download(timeout=30000) as pending:
         report["export_requested"] = True
         page.locator("#export").click()
     print("Reading the download", flush=True)
@@ -253,10 +254,14 @@ def main():
             root = Path(directory).resolve()
             entry = extract(args.archive, root)
             print("Launching sandboxed browser", flush=True)
+            # Keep accepted files inside the disposable workspace.
+            downloads = root / "test-downloads"
+            downloads.mkdir()
+            report["headless"] = os.environ.get("HEADED") != "1"
             browser = playwright.chromium.launch(
                 channel=os.environ.get("BROWSER_CHANNEL"),
                 executable_path=os.environ.get("CHROMIUM_PATH") or None,
-                chromium_sandbox=True, headless=True,
+                chromium_sandbox=True, headless=report["headless"], downloads_path=downloads,
             )
             report["channel"] = os.environ.get("BROWSER_CHANNEL","chromium")
             report["chromium"] = browser.version
@@ -266,6 +271,11 @@ def main():
             monitor(context, report, root)
             try:
                 exercise(context.new_page(), entry, args.output, report)
+            except Exception:
+                # Surface the original failure even if a platform blocks teardown.
+                traceback.print_exc()
+                print(json.dumps(report), flush=True)
+                raise
             finally:
                 print("Closing context", flush=True)
                 context.close()
