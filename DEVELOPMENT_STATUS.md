@@ -13,6 +13,8 @@
 
 [Attempt 2 on ed1d422](https://github.com/hydeb/RTS_Overlay/actions/runs/52539324559/attempts/2) ended without assigned runners on macOS 15.8, 26 and 27 arm64 and 15 Intel. The same release ZIP passed Chrome on [15.8.3 Intel](https://github.com/hydeb/RTS_Overlay/actions/runs/52538840230/job/162551045607) and [26.7.3 Intel](https://github.com/hydeb/RTS_Overlay/actions/runs/52539324559/job/162552710570). The [Ubuntu diagnostic](https://github.com/hydeb/RTS_Overlay/actions/runs/52539324559/job/162552710541) verified the optional kit with SHA-256 `21f3c21ea492a4711f4f2a76b283cfdd0b2c659fd7f4e032956821990eebe8b5`.
 
+[Apple Silicon 15.8.3](https://github.com/hydeb/RTS_Overlay/actions/runs/52554775232/job/162616488669) passed both Chrome modes, the kit and system WebKit. Safari 27.2 returned a JavaScript error at the first guide assertion there and on [Intel 26.7.3](https://github.com/hydeb/RTS_Overlay/actions/runs/52554775232/job/162616488220). The next test distinguishes driver file navigation from application startup. When the driver cannot load even the static markup, CI requires both a local Safari file check through Launch Services and interaction tests against the extracted bytes on loopback.
+
 CI now requests actual Safari on each assigned Mac. It reports the browser, OS, architecture, package digests, storage and window behavior. No change to the standard ZIP or diagnostic kit. Inspect [PR checks](https://github.com/hydeb/RTS_Overlay/pull/1/checks) for the latest Safari result before promotion. Follow the [physical M2 procedure](TEST_PLAN.md#installed-safari) for game focus and file dialogs. A Firefox or WKWebView pass cannot certify Safari.
 
 ## Platform evidence

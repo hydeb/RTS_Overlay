@@ -1,7 +1,7 @@
 """Run the packaged guide in installed Safari on a disposable Mac.
 
-No browser preference changes. Only request an isolated WebDriver session
-through Apple's preconfigured driver. Never open a web site or a user file.
+Use the preconfigured driver and Launch Services. No browser preference
+changes or external sites. Only synthetic test data and the extracted ZIPs.
 """
 import base64
 from contextlib import contextmanager
@@ -19,6 +19,7 @@ from urllib.parse import quote
 
 from browser import check, extract
 from mac_target import identify
+from mac_delivery import fixture, finder_check
 
 
 @contextmanager
@@ -72,7 +73,7 @@ def safari():
                     process.kill()
 
 
-def exercise_guide(command, entry, diagnostic, output, report):
+def exercise_guide(command, entry, diagnostic, output, report, origin=None):
     def script(code):
         return command("execute/sync", {"script": "const el = id => document.getElementById(id); " + code,
                                          "args": []})
@@ -89,12 +90,38 @@ def exercise_guide(command, entry, diagnostic, output, report):
             sleep(.2)
 
     def local_resources():
-        check(script("""return location.protocol === 'file:' &&
-            performance.getEntriesByType('resource').every(r => r.name.startsWith('file:'))"""),
-              "Unexpected page or resource scheme")
+        prefix = 'file:' if report["transport"] == "file" else origin + "/"
+        check(script("const prefix = " + json.dumps(prefix) + ";" + """
+            return location.href.startsWith(prefix) &&
+            performance.getEntriesByType('resource').every(r => r.name.startsWith(prefix))"""),
+              "Unexpected page or resource origin")
 
     print("Opening the extracted file and checking startup", flush=True)
     command("url", {"url": entry.as_uri()})
+    report["transport"] = "file"
+    kit_url = diagnostic.as_uri()
+    # Some driver sessions stay on a placeholder page after file navigation.
+    # Only fall back if the static entry markup itself never reached the DOM.
+    # Once present, a failed script, layout or interaction must fail the job.
+    if origin:
+        deadline = monotonic() + 5
+        while True:
+            source = command("source")
+            if 'id="title"' in source or 'src="app.js"' in source:
+                break
+            if monotonic() >= deadline:
+                report["file_navigation"] = {
+                    "fileScheme": command("url").startswith("file:"),
+                    "empty": not source,
+                }
+                print("Driver did not reach guide markup", report["file_navigation"], flush=True)
+                report["transport"] = "loopback"
+                command("url", {"url": origin + "/release/index.html"})
+                kit_url = origin + "/kit/Mac-Check.html"
+                break
+            sleep(.2)
+    wait_for("!!el('title') && document.readyState === 'complete'", "Missing guide document")
+    print("Guide document loaded via", report["transport"], flush=True)
     check(script("""return el('title').textContent === 'Scout Rush' &&
         el('library').childElementCount === 8 && el('resources').childElementCount === 6 &&
         getComputedStyle(el('resources')).display === 'grid'"""), "Guide scripts or CSS failed to load")
@@ -153,7 +180,7 @@ def exercise_guide(command, entry, diagnostic, output, report):
     local_resources()
 
     print("Checking the on-device Mac diagnostic", flush=True)
-    command("url", {"url": diagnostic.as_uri()})
+    command("url", {"url": kit_url})
     wait_for("el('checkTitle').textContent === 'Core checks passed'", "Mac diagnostic failed")
     click("#tryPanel")
     wait_for("""el('outcome').textContent.startsWith('Window opened.') ||
@@ -173,16 +200,23 @@ def main(archive, kit):
               "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
               "kit_sha256": hashlib.sha256(kit.read_bytes()).hexdigest()}
     try:
-        with TemporaryDirectory() as temp:
+        with TemporaryDirectory(dir=output.resolve()) as temp:
             root = Path(temp).resolve()
             entry = extract(archive, root / "release")
             diagnostic = extract(kit, root / "kit").with_name("Mac-Check.html")
-            with safari() as (caps, command):
-                check(caps["browserName"].lower() == "safari", "Expected Safari")
-                report["version"] = caps["browserVersion"]
-                print("Testing installed Safari", report["version"], report["macos"], report["architecture"],
-                      flush=True)
-                exercise_guide(command, entry, diagnostic, output, report)
+            with fixture(entry, diagnostic) as channel:
+                with safari() as (caps, command):
+                    check(caps["browserName"].lower() == "safari", "Expected Safari")
+                    report["version"] = caps["browserVersion"]
+                    print("Testing installed Safari", report["version"], report["macos"], report["architecture"],
+                          flush=True)
+                    exercise_guide(command, entry, diagnostic, output, report, channel[0])
+                if report["transport"] == "loopback":
+                    print("Checking real file access through macOS Launch Services", flush=True)
+                    finder_check(diagnostic, channel)
+                    report["local_file"] = "Launch Services diagnostic"
+                else:
+                    report["local_file"] = "WebDriver release and diagnostic"
         report["passed"] = True
     finally:
         (output / "safari.json").write_text(json.dumps(report, indent=2) + "\n")
