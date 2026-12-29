@@ -52,6 +52,12 @@ def monitor(context, report, root):
         url = urlsplit(request.url)
         if url.scheme == "file" and not url.netloc and request.url.startswith(root.as_uri() + "/"):
             report["local_requests"].append(url.path.rsplit("/", 1)[-1])
+        elif (report.get("channel") == "msedge" and report.get("export_requested")
+              and url.scheme == "edge" and url.netloc in {"downloads-hub", "fileicon", "resources"}):
+            # Edge opens a browser-owned downloads panel after a Blob export.
+            # Retain local browser UI counts. Never filter HTTP(S) by hostname.
+            counts = report.setdefault("edge_internal_ui", {})
+            counts[url.netloc] = counts.get(url.netloc, 0) + 1
         elif url.scheme not in {"blob", "data", "about"}:
             report["unexpected_requests"].append({
                 "scheme": url.scheme, "host": url.hostname, "type": request.resource_type,
@@ -184,6 +190,7 @@ def exercise(page, entry, output, report):
     expect(page.locator("#notes")).to_contain_text(note)
     expect(page.locator("#title em, #notes em")).to_have_count(0)
     with page.expect_download() as pending:
+        report["export_requested"] = True
         page.locator("#export").click()
     exported = json.loads(pending.value.path().read_bytes())
     check(exported["name"] == guide["name"] and exported["build_order"][0]["notes"] == [note],

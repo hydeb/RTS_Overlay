@@ -40,7 +40,7 @@ jobs:
         include:
           - {os: ubuntu-24.04, channel: chrome}
           - {os: macos-26, channel: chrome}
-          - {os: macos-15-intel, channel: chrome}
+          - {os: macos-26-intel, channel: chrome}
           - {os: windows-2025, channel: chrome}
           - {os: windows-11-arm, channel: msedge}
     runs-on: ${{ matrix.os }}

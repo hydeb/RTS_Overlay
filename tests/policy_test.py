@@ -27,7 +27,7 @@ class Policy(unittest.TestCase):
         for path in OFFLINE.iterdir():
             src = path.read_text().replace('http://www.w3.org/2000/svg', '')
             with self.subTest(path=path):
-                self.assertNotRegex(src, r'(?i:https?:|@import)|\b(?:fetch|eval|Function|importScripts)\s*\(')
+                self.assertNotRegex(src, r'(?i:https?:|edge:/{2}|chrome:/{2}|@import)|\b(?:fetch|eval|Function|importScripts)\s*\(')
                 self.assertNotRegex(src, r'innerHTML|outerHTML|insertAdjacentHTML|createContextualFragment|'
                                          r'document\.write|WebSocket|XMLHttpRequest|sendBeacon|serviceWorker|'
                                          r'EventSource|RTCPeerConnection|\.srcdoc|window\.open|\blocation\.')
