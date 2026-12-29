@@ -36,12 +36,17 @@ jobs:
       matrix:
         include:
           - {os: ubuntu-24.04, channel: chrome}
+          - {os: macos-15, channel: chrome}
           - {os: macos-26, channel: chrome}
+          # Standard Apple Silicon image for macOS 27. Check sw_vers in the test.
+          - {os: xcode-27, channel: chrome}
           - {os: macos-15-intel, channel: chrome}
           - {os: macos-26-intel, channel: chrome}
           - {os: windows-2025, channel: chrome}
           - {os: windows-11-arm, channel: msedge}
     runs-on: ${{ matrix.os }}
+    env:
+      IMAGE_LABEL: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -66,13 +71,21 @@ jobs:
         run: |
           python tools/package.py
           python tests/browser.py dist/RTS-Overlay-Offline.zip
-      - name: Repeat Intel macOS 26 checks in a visible Chrome window
-        if: matrix.os == 'macos-26-intel'
+      - name: Repeat checks in visible Chrome at double pixel density
+        if: runner.os == 'macOS' && matrix.os != 'macos-15-intel'
         env:
           PYTHONUTF8: '1'
           BROWSER_CHANNEL: chrome
           HEADED: '1'
         run: python tests/browser.py dist/RTS-Overlay-Offline.zip --output browser-results/visible
+      - name: Check the extracted guide with system WebKit on Apple Silicon
+        if: runner.os == 'macOS' && runner.arch == 'ARM64'
+        timeout-minutes: 3
+        run: |
+          set -eu
+          /usr/bin/clang -fobjc-arc -fblocks -framework AppKit -framework WebKit tests/mac_webkit.m -o "$RUNNER_TEMP/webkit-check"
+          python -m zipfile -e dist/RTS-Overlay-Offline.zip "$RUNNER_TEMP/webkit-guide"
+          "$RUNNER_TEMP/webkit-check" "$RUNNER_TEMP/webkit-guide/index.html"
       - name: Exercise the same ZIP in preinstalled Firefox
         if: matrix.os == 'ubuntu-24.04'
         timeout-minutes: 3

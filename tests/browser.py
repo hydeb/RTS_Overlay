@@ -22,6 +22,7 @@ from zipfile import ZipFile
 from playwright.sync_api import expect, sync_playwright
 
 from connected import exercise_connected
+from mac_target import identify
 
 
 def check(condition, detail):
@@ -101,6 +102,8 @@ def exercise(page, entry, output, report):
     print("Opening extracted entry", flush=True)
     page.goto(entry.as_uri() + "?gameId=aoe2&buildOrderId=rtsbuilds%7Cexample", wait_until="load")
     check(page.evaluate("navigator.onLine === false"), "Browser must report offline")
+    if "macos" in report:
+        check(page.evaluate("window.devicePixelRatio") == report["pixel_ratio"], "Unexpected scaling")
     title = page.locator("#title")
     stage = page.locator("#stage")
     expect(title).to_have_text(re.compile(r"\S"))
@@ -293,6 +296,9 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     report = {"passed": False, "local_requests": [], "unexpected_requests": [],
               "errors": [], "layouts": [], "sha256": hashlib.sha256(args.archive.read_bytes()).hexdigest()}
+    if platform.system() == "Darwin" or os.environ.get("IMAGE_LABEL", "").startswith(("macos-", "xcode-")):
+        report.update(identify(os.environ.get("IMAGE_LABEL")))
+        print("macOS", report["macos"], report["architecture"], flush=True)
     try:
         with TemporaryDirectory() as directory, sync_playwright() as playwright:
             root = Path(directory).resolve()
@@ -310,7 +316,9 @@ def main():
             report["channel"] = os.environ.get("BROWSER_CHANNEL","chromium")
             report["chromium"] = browser.version
             print("Opening offline profile", flush=True)
-            context = browser.new_context(offline=True, accept_downloads=True, service_workers="block")
+            report["pixel_ratio"] = 1 if report["headless"] else 2
+            context = browser.new_context(offline=True, accept_downloads=True, service_workers="block",
+                                          device_scale_factor=report["pixel_ratio"])
             context.set_default_timeout(10000)
             monitor(context, report, root)
             try:
