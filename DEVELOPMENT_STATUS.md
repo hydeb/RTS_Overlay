@@ -1,13 +1,20 @@
 # Engineering handoff · 2026-12-29
 
-**v0.1.0-beta candidate.** [PR #1](https://github.com/hydeb/RTS_Overlay/pull/1) targets this fork's master branch. Check [the latest run](https://github.com/hydeb/RTS_Overlay/pull/1/checks) and the [physical acceptance checklist](TEST_PLAN.md#physical-acceptance-still-required) before merging or publishing. The offline ZIP is the only release target. See [release notes](RELEASE_NOTES.md).
+## v0.2 preview · separate from beta
+
+The v0.2-team-planning branch starts at af31c6f on PR #1. Keep this branch in draft while the beta is pending. Build from this branch only for preview testing. The new browser storage namespace is separate. The preview introduces manual requests and shared team JSON. No automatic sending, game state access or live synchronization.
+
+RTS-Overlay-Offline.zip SHA-256 `33feedb8a230e8ae3b63dfcd4fbee2e196bc8382b210525848719bed7e6a9b57`. See [preview acceptance](TEST_PLAN.md#v02-preview-acceptance). Verify CI for this exact payload and check a real Steam skirmish, Safari on the M2 and cross-browser plan exchange. The earlier measurements below apply only to the beta.
+
+## Historical v0.1.0-beta candidate
+ [PR #1](https://github.com/hydeb/RTS_Overlay/pull/1) targets this fork's master branch. Check [the latest run](https://github.com/hydeb/RTS_Overlay/pull/1/checks) and the [physical acceptance checklist](TEST_PLAN.md#physical-acceptance-still-required) before merging or publishing. The offline ZIP is the only release target. See [release notes](RELEASE_NOTES.md).
 
 ## Live editing candidate
 
 - RTS-Overlay-Offline.zip contains 140,582 bytes. SHA-256 `c8550d0f01e1cdea1dd67324ef79aa36919d9059f2153d389ea3eef6c7e3f6e2`. Optional Mac diagnostic SHA-256 `528466e5cd5b3ce664ded5263561babf9e8ab9e0938e68daaa62650d8f401177`. Local repeat builds matched and internal checksums passed.
 - Edit now opens on the current step and preserves the running or paused clock, progress and manual arrivals. Use [the in-match test](TEST_PLAN.md#in-match-edits) with the new ZIP. New and imported builds still start fresh. Switching folders may isolate storage, so export existing custom builds first.
 - The [live-edit payload](https://github.com/hydeb/RTS_Overlay/commit/d2dd10c77f9321ce028993e97ba8daaa70de3ac0) passed 37 Node tests and 17 Python checks. All 41 pinned AoE2 builds (436 steps) round-tripped individually and as a library. The later [browser regression test](https://github.com/hydeb/RTS_Overlay/commit/78a40801615bddb481a34799002a7dd1ff0d0955) adds screenshot capture and checks that cancelling a draft preserves the paused run. The payload and its digest are unchanged.
-- [Retained browser measurements](verification/browser-results.json) cover only the tested ZIP above. The reports omit repetitive local request names. Each entry identifies the source job, artifact and JSON filename. The guide screenshot comes from the macOS 26 arm64 job. The Compact panel and editor come from Ubuntu. Captures use a starter guide before synthetic import.
+- [Retained browser measurements](verification/beta-browser-results.json) cover only the tested ZIP above. The reports omit repetitive local request names. Each entry identifies the source job, artifact and JSON filename. The guide screenshot comes from the macOS 26 arm64 job. The Compact panel and editor come from Ubuntu. Captures use a starter guide before synthetic import.
 
 | Tested environment | Result on this archive |
 | --- | --- |

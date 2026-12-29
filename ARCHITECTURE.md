@@ -34,3 +34,9 @@ The test server binds to an ephemeral IPv4 loopback port, validates Host, serves
 ## Decision 005 · Keep progress when editing
 
 An edit carries the original row indices in a temporary parallel array through insert, move and delete. These numbers never enter saved or imported JSON. After validation and storage checks, the editor remaps the active row and recorded arrival times while keeping the same clock and its running state. A missing row falls forward then back. Raw JSON review matches unchanged rows by normalized content and occurrence, with a positional fallback for modified rows. Unrelated guides still start from zero. The Compact and floating editors reuse the same draft dialog.
+
+## v0.2 team coordination
+
+The standalone team.js catalog maps fixed numeric requests to display text. The player enters the roster and target. The picker excludes known allies. The team parser reuses the build parser's structural and text checks. app.js renders drafts and imported previews with the existing dialog, also in the floating panel. Only an explicit save or import replaces the plan. The countdown reads the existing clock. A local pin is independent of the shared file.
+
+The preview has a separate rts.offline.v02. storage prefix. No automatic migration or new dependency, permission, service or game integration is needed. Use existing library and settings exports to transfer selected data.

@@ -1,8 +1,10 @@
-# RTS Overlay for Age of Empires II
+# RTS Overlay for Age of Empires II · v0.2 preview
+
+**Development branch only.** The [pending beta](https://github.com/hydeb/RTS_Overlay/pull/1) is separate. Screenshots below show the earlier beta interface.
 
 Practice a build order alongside **Age of Empires II: Definitive Edition**. Follow the next villager assignment, compare your pace with the target time, and edit the plan mid-match without restarting the clock.
 
-[Install](#install) · [Play with Steam](#play-with-steam) · [Edit a build](#edit-a-build) · [Beta notes](RELEASE_NOTES.md) · [Test results](DEVELOPMENT_STATUS.md)
+[Install](#install) · [Play with Steam](#play-with-steam) · [Edit a build](#edit-a-build) · [Team planning](#team-planning) · [Test results](DEVELOPMENT_STATUS.md)
 
 ![Compact Scout Rush panel with a timer, worker targets, instructions, an Edit button and the next step](verification/screenshots/compact-panel.png)
 
@@ -10,7 +12,7 @@ RTS Overlay runs locally in your browser. It has no account, game integration or
 
 ## Install
 
-1. On the [Releases page](https://github.com/hydeb/RTS_Overlay/releases), look for **v0.1.0-beta**. Under **Assets**, download `RTS-Overlay-Offline.zip` and its `.sha256` file. If the beta is not listed yet, use [Build from source](#build-from-source). GitHub's automatic source archives include historical code outside this app.
+1. Use [Build from source](#build-from-source) on the v0.2-team-planning branch or use the matching preview ZIP. The preview uses its own browser storage. Keep the beta in a separate folder. If using a renamed ZIP, compare its SHA-256 directly with the preview digest.
 2. Verify the ZIP before extracting it. Keep the files together in a new folder. **Do not install anything in Steam or the AoE2 directory.**
 3. Open the extracted `index.html` in an updated browser. You should see **Scout Rush** and seven other guides. If you see a blank page, check that the whole ZIP was extracted. Keep browser and operating system security settings enabled.
 
@@ -20,9 +22,19 @@ RTS Overlay runs locally in your browser. It has no account, game integration or
 | Windows | `Get-FileHash RTS-Overlay-Offline.zip -Algorithm SHA256` | Right-click the ZIP and choose **Extract All**. Open `index.html` in Edge or Chrome. |
 | Linux | `sha256sum -c RTS-Overlay-Offline.zip.sha256` | Extract with your archive manager. Open `index.html` in Chrome or Firefox. |
 
-On Windows, compare the hash with the first value in the checksum file. On all systems, compare with the [reviewed digest](RELEASE_NOTES.md) and stop on a mismatch. The beta ZIP is unsigned.
+On Windows, compare the hash with the first value in the checksum file. On all systems, compare with the [reviewed digest](DEVELOPMENT_STATUS.md) and stop on a mismatch. The preview ZIP is unsigned.
 
 **Upgrading?** Before moving folders, use **Back up** in the old guide. Open the new version, click **Restore**, review the list, then select **Add to library**. Matching names are skipped. Transfer preferences separately with **Settings → Export settings**. Browser storage can be temporary, so keep the backups.
+
+## Team planning
+
+Open **Team**. In a 2v2, try P1 as a human flank bringing archers and P3 as an AI pocket focused on cavalry. Set a rally at the north crossing at 18:30 and fall back to the west tower. Confirm the enemy slot from the lobby. **Save plan** adds the rally to the overlay. Click it for a short team call you can copy. The clock follows your guide, including pauses and speed changes.
+
+- **AI commands** opens a searchable list of 31 numeric requests. Choose a planned request or filter by category. Pin a reminder, then type the number into the intended ally's in-game chat yourself. The AI can ignore requests. Check the selected recipients and any flare instructions.
+- **Export team JSON** shares the current draft, including names and notes. Send the file to teammates yourself. They can review it under **Team → Import team JSON** and select **Use imported plan**. This replaces one local plan and preserves the active build and clock. Send a new snapshot after changes. There is no server or live sync.
+- In Compact or a floating panel, use **AI** or **Team**. Open **Edit plan** from the briefing to make changes. **Suggest plan** replaces the draft notes with ideas based on roles and civilizations.
+
+Command numbers were checked against the [DE community list](https://steamcommunity.com/sharedfiles/filedetails/?id=1912881515) and [numeric catalog](https://mja1337.github.io/aoe2taunts/). No game audio or artwork is included. Test the requests in a private skirmish before relying on them.
 
 ## Play with Steam
 

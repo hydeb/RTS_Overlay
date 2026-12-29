@@ -69,11 +69,12 @@
     ui.editClock.hidden = true;
     ui.error.textContent = '';
     ui.body.replaceChildren();
+    ui.dialog.scrollTop = 0;
     if (!ui.dialog.open) ui.dialog.showModal();
   }
   ui.close.onclick = () => ui.dialog.close();
 
-  const prefix = 'rts.offline.v1.';
+  const prefix = 'rts.offline.v02.';
   const stringify = JSON.stringify;
   function notice(text) { ui.message.textContent = text; }
   function read(key, fallback, validate, limit = 4096) {
@@ -335,6 +336,7 @@
   }
   function tick() {
     const t = Math.floor(clock.read());
+    showRally(t);
     const reading = stamp(t);
     if (ui.elapsed.textContent !== reading) ui.elapsed.textContent = reading;
     if (ui.dialog.open && !ui.editClock.hidden) {
@@ -626,14 +628,15 @@
     }
   }
   ui.dialog.onclose = () => { if (!ui.dialog.open) returnEditor(); };
-  ui.panelEdit.onclick = () => {
+  ui.panelEdit.onclick = () => inPanel(ui.edit.onclick);
+  function inPanel(action) {
     if (ui.dialog.open) return;
     if (child && !child.closed) {
       child.document.body.append(ui.dialog);
       document.body.inert = true;
     }
-    ui.edit.onclick();
-  };
+    action();
+  }
   function menu(values,selected) {
     const select = el('select');
     for (const value of values) {
@@ -644,56 +647,226 @@
     select.value = selected;
     return select;
   }
-  function validateTeam(plan) {
-    const slots = list(plan.slots,4);
-    TeamPlan.suggest(slots);
-    if (slots.some(p => p.civilization.length > 80) ||
-        typeof plan.notes !== 'string' || plan.notes.length > 2048) throw Error('Check the team notes.');
-    return plan;
+  const {validate,find,search,calls} = Coordination;
+  let plan = read('team',null,p => p === null ? null : validate(p),Coordination.MAX_BYTES);
+  let pinned = read('command',0,n => {
+    if (n !== 0 && !find(n,plan)) throw Error();
+    return n;
+  });
+  function rallyLabel(p) {
+    return [p.rally,p.target && 'Target P'+p.target,p.fallback && 'Fallback · '+p.fallback].filter(Boolean).join(' · ');
   }
-  let plan = read('team',null,validateTeam,16000);
-  ui.team.onclick = () => {
-    modal('Team practice');
-    const defaults = ['Britons','Franks','Ethiopians','Magyars'];
-    const size = menu([2,3,4],plan?.slots.length || 2);
-    const roster = el('div',undefined,'grid roster');
+  function showRally(t) {
+    const when = plan?.time ? seconds(plan.time) : null;
+    const text = when === null ? '' : when > t ? 'Rally in '+stamp(when-t) :
+      when === t ? 'Rally now' : 'Rally +'+stamp(t-when);
+    if (ui.rallyClock.textContent !== text) ui.rallyClock.textContent = text;
+  }
+  function refreshTeam() {
+    const cmd = find(pinned,plan);
+    ui.pinRow.hidden = !cmd;
+    ui.pinText.textContent = cmd ? 'Ally chat · '+cmd.code+' · '+cmd.title+' '+cmd.hint : '';
+    ui.rallyRow.hidden = !plan;
+    ui.rallyText.textContent = plan ? rallyLabel(plan) || plan.slots.length+' players · Team plan' : '';
+    showRally(Math.floor(clock.read()));
+  }
+  function pin(code) {
+    pinned = code;
+    store('command',code);
+    refreshTeam();
+  }
+  ui.unpin.onclick = () => pin(0);
+  function showCommands() {
+    modal('AI command center');
+    const query = input('','search');
+    query.placeholder = 'Cavalry, flare, P6 or 48';
+    query.maxLength = 60;
+    const group = menu(['All',...new Set(Coordination.commands.map(c => c.group))],'All');
+    const filters = el('div',undefined,'grid commandFilters');
+    filters.append(label('Search commands',query),label('Category',group));
+    const results = el('div',undefined,'commandList');
+    const count = el('small');
+    count.setAttribute('role','status');
+    const planned = calls(plan);
+    function draw() {
+      const matches = search(plan,group.value,query.value);
+      results.replaceChildren();
+      count.textContent = matches.length ? matches.length+' available' : 'No matches. Allied targets are hidden.';
+      for (const c of matches) {
+        const row = el('div',undefined,'commandRow');
+        const info = el('div',c.title);
+        info.append(el('small',[c.group,c.hint].filter(Boolean).join(' · ')));
+        const action = button(c.code === pinned ? 'Unpin' : 'Pin',() => {
+          pin(c.code === pinned ? 0 : c.code);
+          ui.dialog.close();
+        },'small');
+        action.setAttribute('aria-label',action.textContent+' command '+c.code);
+        row.append(el('b',c.code),info,action);
+        results.append(row);
+      }
+      results.scrollTop = 0;
+    }
+    query.oninput = group.onchange = draw;
+    ui.body.append(el('p','Select your AI ally in AoE II DE chat and type the number yourself. Pin keeps a reminder on the overlay. AI responses vary.','intro'));
+    if (planned.length) {
+      const shortcuts = el('div',undefined,'actions calls');
+      for (const call of planned) {
+        const cmd = find(call.code,plan);
+        shortcuts.append(button(call.who+' · '+call.code+' '+cmd.title,() => {
+          group.value = 'All';
+          query.value = String(cmd.code);
+          draw();
+        },'small'));
+      }
+      ui.body.append(el('div','From your team plan','eyebrow'),shortcuts);
+    }
+    ui.body.append(filters,count,results,button('Team plan',showTeam,'small'));
+    draw();
+    query.focus?.();
+  }
+  function choicesMenu(entries,selected) {
+    const field = el('select');
+    for (const [value,text] of entries) {
+      const option = el('option',text);
+      option.value = String(value);
+      field.append(option);
+    }
+    field.value = String(selected);
+    return field;
+  }
+  function showTeam() {
+    modal('Team plan');
+    const seats = Array.from({length:8},(_,i) => [i+1,'P'+(i+1)]);
+    const requests = [[0,'No request'],...Coordination.commands.filter(c => !c.target)
+      .map(c => [c.code,c.code+' · '+c.title])];
     const options = el('datalist');
     options.id = 'civilizations';
     for (const name of TeamPlan.civilizations) options.append(el('option',name));
-    const players = defaults.map((name,i) => {
-      const saved = plan?.slots[i];
-      const pick = input(saved?.civilization ?? name);
-      pick.maxLength = 80;
-      pick.setAttribute('list',options.id);
-      const role = menu(['Flank','Pocket'],saved?.role || (i % 2 ? 'Pocket' : 'Flank'));
-      return {pick,role};
-    });
-    function draw() {
-      roster.replaceChildren();
-      players.slice(0,Number(size.value)).forEach(({pick,role},i) =>
-        roster.append(label('Player ' + (i+1) + ' civilization',pick),label('Player ' + (i+1) + ' role',role)));
+    const size = menu([2,3,4],plan?.slots.length || 2);
+    const target = choicesMenu([[0,'No target'],...seats],plan?.target || 0);
+    const roster = el('div');
+    function field(value,max,example) {
+      const f = input(value || '');
+      f.maxLength = max;
+      f.placeholder = example;
+      return f;
     }
-    size.onchange = draw;
-    draw();
+    const rally = field(plan?.rally,120,'North crossing');
+    const time = field(plan?.time,6,'18:30');
+    const fallback = field(plan?.fallback,120,'Retreat to the left tower');
     const notes = el('textarea');
-    notes.rows = 7;
+    notes.rows = 4;
     notes.maxLength = 2048;
-    const slots = () => players.slice(0,Number(size.value)).map(({pick,role}) =>
-      ({civilization:pick.value.trim(),role:role.value}));
-    function suggest() { notes.value = TeamPlan.suggest(slots()).join('\n\n'); }
-    if (plan) notes.value = plan.notes;
-    else suggest();
-    const actions = el('div',undefined,'actions');
-    actions.append(button('Save plan',() => attempt(() => {
-      plan = validateTeam({slots:slots(),notes:notes.value});
-      notice('Team plan saved locally.');
+    notes.value = plan?.notes || '';
+    notes.placeholder = 'Agree on a ready signal and who calls the retreat.';
+    const players = ['Britons','Franks','Ethiopians','Magyars'].map((name,i) => {
+      const p = plan?.slots[i];
+      const number = choicesMenu(seats,p?.number || i+1);
+      const controller = menu(['Human','AI'],p?.controller || 'Human');
+      const alias = field(p?.alias,32,'Optional name');
+      const civilization = field(p?.civilization || name,80,'Civilization');
+      civilization.setAttribute('list',options.id);
+      const role = menu(['Flank','Pocket'],p?.role || (i % 2 ? 'Pocket' : 'Flank'));
+      const assignment = field(p?.assignment,120,i % 2 ? 'Screen with scouts' : 'Bring archers');
+      const command = choicesMenu(requests,p?.command || 0);
+      const card = el('div',undefined,'card lineup');
+      const title = 'Player '+(i+1)+' ';
+      const call = label(title+'AI request',command);
+      controller.onchange = () => { call.hidden = controller.value !== 'AI'; };
+      controller.onchange();
+      card.append(label(title+'slot',number),label(title+'type',controller),label(title+'name',alias),
+        label(title+'role',role),label(title+'civilization',civilization),label(title+'assignment',assignment),call);
+      return {card,read:() => ({
+        number:Number(number.value),alias:alias.value.trim(),controller:controller.value,
+        civilization:civilization.value.trim(),role:role.value,assignment:assignment.value.trim(),
+        command:call.hidden ? 0 : Number(command.value),
+      })};
+    });
+    const activePlayers = () => players.slice(0,Number(size.value));
+    size.onchange = () => roster.replaceChildren(...activePlayers().map(p => p.card));
+    size.onchange();
+    function draft() {
+      return validate({format:'rts-team/1',slots:activePlayers().map(p => p.read()),target:Number(target.value),
+        rally:rally.value.trim(),time:time.value.trim(),fallback:fallback.value.trim(),notes:notes.value});
+    }
+    function save(next) {
+      plan = next;
+      if (pinned && !find(pinned,plan)) pin(0);
+      notice(plan ? 'Team plan saved locally.' : 'Team plan cleared.');
       store('team',plan);
+      refreshTeam();
       ui.dialog.close();
-    }),'primary'),button('Suggest plan',suggest));
-    ui.body.append(label('Players on your team',size),options,roster,
-      label('Team notes',notes),actions,el('p',
-        'Choose a civilization or type your own. Suggest plan replaces the notes with practice ideas. Save one plan in this browser.','hint'));
-  };
+    }
+    const actions = el('div',undefined,'actions');
+    const preview = el('div');
+    const file = input('','file');
+    file.accept = '.json,application/json';
+    let request = 0;
+    file.onchange = async () => {
+      const seq = ++request;
+      preview.replaceChildren();
+      ui.error.textContent = '';
+      const current = () => seq === request && ui.dialog.open && ui.body.contains(file);
+      try {
+        const incoming = Coordination.parse(await fileText(file.files[0],Coordination.MAX_BYTES));
+        if (!current()) return;
+        const review = el('div',undefined,'card review');
+        review.append(el('strong','Review incoming plan'),el('p',[incoming.time,rallyLabel(incoming)].filter(Boolean).join(' · ')));
+        for (const p of incoming.slots) {
+          review.append(el('p',['P'+p.number,p.controller,p.alias,p.role,p.civilization,p.assignment,
+            p.command && p.command+' '+find(p.command).title].filter(Boolean).join(' · ')));
+        }
+        const confirmActions = el('div',undefined,'actions');
+        confirmActions.append(button('Use imported plan',() => save(incoming),'primary'),
+          button('Cancel import',() => preview.replaceChildren()));
+        review.append(el('p',incoming.notes),el('small','Using this plan replaces this draft and the saved team plan.'),confirmActions);
+        preview.append(review);
+        review.scrollIntoView({block:'nearest'});
+      } catch (error) { if (current()) ui.error.textContent = error.message; }
+      finally { if (seq === request) file.value = ''; }
+    };
+    const details = el('div',undefined,'grid objectives');
+    details.append(label('Players on your team',size),label('Enemy target',target),
+      label('Rally point',rally),label('Rally time (mm:ss)',time),label('Fallback',fallback));
+    actions.append(button('Save plan',() => attempt(() => save(draft())),'primary'),
+      button('Suggest plan',() => attempt(() => {
+        const team = draft().slots;
+        notes.value = TeamPlan.suggest(team).map((line,i) => 'P'+team[i].number+' · '+line).join('\n\n');
+      })),button('Export team JSON',() => attempt(() => download(draft(),'rts-team.json'))));
+    if (plan) actions.append(button('Clear plan',() => {
+      if (confirm('Remove the saved team plan and close this draft?')) save(null);
+    }));
+    ui.body.append(el('p','Match slots to the lobby. AI requests appear in the command center for you to send manually. Rally time follows your practice clock.','intro'),
+      details,options,roster,label('Team notes',notes),actions,
+      el('p','Suggest plan replaces the notes. Exports include all roster names and notes. Share the file yourself.','hint'),
+      label('Import team JSON (16 KiB)',file),preview);
+  }
+  function briefing() {
+    if (!plan) return showTeam();
+    modal('Team briefing');
+    const line = [plan.time && 'Rally '+plan.time,rallyLabel(plan)].filter(Boolean).join(' · ');
+    const message = el('textarea');
+    message.readOnly = true;
+    message.rows = 4;
+    message.setAttribute('aria-label','Team call');
+    const lines = plan.slots.map(p => {
+      const cmd = find(p.command,plan);
+      return ['P'+p.number,p.alias,p.controller,p.role,p.civilization,p.assignment,
+        cmd && cmd.code+' '+cmd.title].filter(Boolean).join(' · ');
+    });
+    message.value = [line,...lines].filter(Boolean).join('\n');
+    const actions = el('div',undefined,'actions');
+    actions.append(button('AI commands',showCommands,'primary'),button('Edit plan',showTeam),
+      button('Select text',() => message.select()));
+    const notes = el('p',plan.notes,'briefNotes');
+    ui.body.append(el('p','Copy the team call for friends. Send AI requests separately as numbers.','intro'),
+      message,actions,notes);
+  }
+  ui.commands.onclick = showCommands;
+  ui.team.onclick = showTeam;
+  ui.panelCommands.onclick = () => inPanel(showCommands);
+  ui.panelTeam.onclick = ui.rallyRow.onclick = () => inPanel(briefing);
+  refreshTeam();
   ui.history.onclick = () => {
     modal(prefs.profile + ' · Practice');
     const runs = history.filter(row => row.profile === prefs.profile);

@@ -88,7 +88,8 @@
     const civ = civilizations.find(name => name.toLowerCase() === key);
     const kind = Object.keys(drills).find(k => drills[k].includes(civ)) || 'flex';
     // Use player numbers even for identical picks. Keep free-text input out of the advice.
-    const label = 'Player ' + (index + 1) + (civ ? ' (' + civ + ')' : '');
+    const seat = Number.isInteger(slot.number) && slot.number >= 1 && slot.number <= 8 ? slot.number : index + 1;
+    const label = 'Player ' + seat + (civ ? ' (' + civ + ')' : '');
     return { role: slot.role, label, kind };
   }
 

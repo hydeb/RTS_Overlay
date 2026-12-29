@@ -51,3 +51,14 @@ The normalized array must fit in 2,000,000 UTF-16 code units when serialized wit
 Only use a timed sequence when all timestamps are present and nondecreasing. Manual guides may omit times or include out-of-order targets. `Orders.estimate(guide)` returns a new guide, replacing its timestamps with planning estimates in game seconds. It assumes one continuously producing Town Center, no idle time and no lost villagers. A blank villager count of -1 uses the sum of positive assignments. Like the upstream model, it recognizes exact Town Center icon tokens for Loom, Wheelbarrow, Handcart, TownWatch and TownPatrol once each, for example `@town_center/LoomDE.webp@`.
 
 The estimate adapts the upstream civilization bonuses for single selections. It accounts for skipped ages, never reverses elapsed time, credits free Bengali villagers toward future production, and separates tied final steps by one second. Multiple civilizations use generic rates. Balance updates, alternative starts and multi-center production may change actual timings. Check and adjust targets during practice.
+
+## Team interchange for the v0.2 preview
+
+Use Team → Export team JSON. The file is one UTF-8 JSON object up to 16 KiB. All listed fields are required. Additional, duplicate and reserved keys are rejected. The build parser's nesting and text safety limits apply. Text lengths count UTF-16 code units. Only notes allow multiple lines.
+
+- "format" is "rts-team/1". "slots" contains 2–4 allied players. Slot order pairs flanks with pockets for suggestions.
+- "time" is empty or 1–3 minute digits followed by a colon and two second digits from 00 to 59. "target" is 0 for none or a non-allied player number from 1 to 8.
+- "rally" and "fallback" are up to 120 units each. "notes" allows 2,048 units.
+- Each slot contains a unique integer "number" from 1 to 8, "controller" (Human or AI), "role" (Flank or Pocket), nonblank "civilization" (80), "alias" (32), "assignment" (120) and "command". Use 0 for no request. Only AI slots may use a nonzero command from the bundled catalog. Set player targets at team level.
+
+Imported content is plain text. Confirm the preview to replace the saved plan. This file neither includes nor imports builds, clock state, pinned reminders, history or settings.

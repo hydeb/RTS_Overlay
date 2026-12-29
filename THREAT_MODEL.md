@@ -31,3 +31,7 @@ Protect the integrity of the instructions and timer, availability while playing,
 - If a native client becomes necessary, first document the browser limitation, a minimal permission list, IPC validation, code signing, update verification and a rollback plan. No game integration or global monitoring is needed for the current model.
 
 See [assessment and inventory](SECURITY_ASSESSMENT.md), [OWASP guidance on DOM rendering](https://cheatsheetseries.owasp.org/cheatsheets/DOM_based_XSS_Prevention_Cheat_Sheet.html) and [MDN storage behavior](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage).
+
+## v0.2 team file boundary
+
+Treat shared JSON and suggestions as untrusted. Reject duplicate keys, unsafe controls, unknown versions, conflicting seats and oversized files before display. Render text only. Preview before replacement and ignore obsolete file reads. Names and notes can reveal private information. Team exports are plaintext snapshots. Verify the sender and avoid including secrets. Check actual lobby slots before sending any number. The guide cannot verify the match or who receives a chat message.

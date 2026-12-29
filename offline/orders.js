@@ -245,7 +245,7 @@
     return result;
   }
 
-  const api = Object.freeze({ parse, parseLibrary, seconds, estimate, MAX_BYTES, MAX_LIBRARY_BYTES });
+  const api = Object.freeze({ parse, parseLibrary, seconds, estimate, MAX_BYTES, MAX_LIBRARY_BYTES, preflight, string });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else globalThis.Orders = api;
 })();

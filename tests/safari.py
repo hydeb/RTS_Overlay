@@ -179,6 +179,19 @@ def exercise_guide(command, entry, diagnostic, output, report, origin=None):
         el('restore').offsetWidth > 0""") and script("return el('elapsed').textContent") == paused,
           "Compact edit lost time, position or instructions")
     report["live_compact_edit"] = True
+    click("#panelCommands")
+    script("""const search = el('body').querySelector('input[type=search]');
+        search.value = '73';
+        search.dispatchEvent(new Event('input'))""")
+    click(".commandRow button")
+    check(script("""return el('pinText').textContent.includes('73') &&
+        el('stage').textContent.startsWith('Step 2 of')""") and script("return el('elapsed').textContent") == paused,
+          "Manual command reminder lost progress")
+    click("#unpin")
+    click("#panelTeam")
+    click("#body button.primary")
+    check(script("return !el('rallyRow').hidden && !el('dialog').open"), "Team plan did not save")
+    report["compact_team_and_command"] = True
     click("#restore")
     print("Checking editor and local reload", flush=True)
     click("#new")

@@ -11,3 +11,7 @@ Eight original guides now include Arena and Black Forest team drills. Two to fou
 3. **Team practice.** Extend civilization and map coverage with reviewed drills. Keep the roster player-entered and the timer independent. Check strategy advice against each supported patch. Review other game adapters individually before restoring the multi-game UI.
 4. **Distribution.** After separate approval, consider a dedicated GitHub Pages origin with only the reviewed static tree. Reassess shared-origin storage, framing and cache headers. Keep ZIPs independently reproducible. Sign checksums and attest from reviewed tags in an isolated release job. Never give PR jobs signing identities or publication rights.
 5. **Native decision.** Measure window shortcomings first. If needed, compare a minimal system-WebView wrapper with the browser. Require scoped IPC, no shell or unrestricted file access, locked dependencies, Windows Authenticode, Developer ID signing, hardened runtime and Apple notarization, plus signed Linux packages. Verify on clean hosts without security exceptions. Never restore input monitoring or unattended updates by default.
+
+## v0.2 in development
+
+The first preview covers local team plans, manual ally requests and offline file exchange. Next, verify the catalog in private skirmishes and test handoffs between Safari and Windows with the same plan. Keep this work out of the v0.1.0-beta release.

@@ -9,7 +9,7 @@ from tempfile import NamedTemporaryFile
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
 DOCUMENTS = ("LICENSE", "FORMAT.md", "INSTALL.md")
-WEB = ("index.html", "style.css", "orders.js", "guides.js", "app.js", "session.js",
+WEB = ("index.html", "style.css", "orders.js", "guides.js", "team.js", "app.js", "session.js",
        "crest.svg", "landscape.svg")
 ARCHIVE = "RTS-Overlay-Offline.zip"
 REPO = "https://github.com/hydeb/RTS_Overlay"

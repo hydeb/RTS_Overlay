@@ -1,10 +1,10 @@
 # RTS Overlay · Offline AoE2 practice guide
 
-This is a review build. Use a current browser with its security protections enabled. No installation, login, game connection, extension or administrator rights are needed.
+This is the v0.2 preview. Extract it in a separate folder. Its browser storage is separate from the beta. Use a current browser with its security protections enabled. No installation, login, game connection, extension or administrator rights are needed.
 
 ## Open the guide
 
-1. If your download has a date in its filename, substitute that filename in the commands below. Compare the ZIP's SHA-256 with the expected digest from a trusted copy of the review record. On macOS run `shasum -a 256 RTS-Overlay-Offline.zip`. On Windows use `Get-FileHash .\RTS-Overlay-Offline.zip -Algorithm SHA256` in PowerShell. A matching digest only checks integrity against that reference. Stop on any warning or mismatch.
+1. If your download has a different filename, substitute that filename in the commands below. Compare the ZIP's SHA-256 with the expected digest from a trusted copy of the review record. On macOS run `shasum -a 256 RTS-Overlay-Offline.zip`. On Windows use `Get-FileHash .\RTS-Overlay-Offline.zip -Algorithm SHA256` in PowerShell. A matching digest only checks integrity against that reference. Stop on any warning or mismatch.
 2. Extract the entire ZIP into a new folder. Use Extract All on Windows, Archive Utility on macOS or your archive manager on Linux. Keep the files together. In a source checkout the equivalent folder is `offline/`.
 3. Open `index.html` from that folder in a current Chrome or Edge browser. Safari and Firefox are experimental. If the page cannot load its local scripts, try another updated browser. Do not relax file access or browser policies.
 4. Select a guide. Search accepts map, civilization, difficulty, role and team size. Use the star for favorites. Resource values represent workers, with builders separate. Timings and allocations are illustrative and may need adjustment for balance changes or different starting conditions.
@@ -25,9 +25,14 @@ Press Edit in the guide, Compact view or floating panel. The editor starts on yo
 
 Adding, deleting or moving other steps keeps you on the same instruction. Removing your current step selects the next surviving original step, or the previous one at the end. The Edit JSON view matches unchanged steps by content and otherwise uses the same position when available. Use the step controls for precise changes to identical steps. Auto-step continues during editing. If your edits leave the schedule incomplete or point the clock at another step, the guide keeps your place and turns Auto-step off. A new guide, switching guides or pressing Restart starts over. Reloading the page loses the active run.
 
-## Team practice
+## Team planning and AI commands
 
 Choose Team, select two to four players, and enter civilizations and flank or pocket roles. Suggest plan replaces the draft notes. Edit them before saving. Custom civilizations get general advice. These are practice ideas, independent of the game. One team plan is shared across profiles in this browser.
+
+1. Match the slots to the lobby. Choose Human or AI for each player. Add assignments and an optional request for each AI. Set an enemy slot only after checking the opposing team.
+2. Choose a rally point, a time such as 18:30 and a fallback. Save plan adds a briefing button to the guide. The countdown uses the overlay timer and follows its speed and pauses. The game clock can drift. Use the timer controls to correct it.
+3. Click the briefing to select and copy a team call for friends. For a full editable handoff, use Export team JSON in Team. Review names and notes before sharing. Your friend opens Team, selects the file under Import team JSON, reviews it and clicks Use imported plan. This replaces their local team plan. Exchange new files to share revisions. There is no live sync.
+4. Open AI commands (AI in Compact). Choose a planned request or search by number or intent. Pin a reminder, return to the game, choose the intended AI ally in chat and type the number yourself. Follow any flare instructions. Responses depend on the game version, AI and situation. The guide never sends input or changes the AI script.
 
 ## Manage builds and backups
 

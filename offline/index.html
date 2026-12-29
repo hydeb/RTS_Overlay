@@ -5,19 +5,20 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; font-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RTS Overlay · AoE II</title>
+<title>RTS Overlay · v0.2 preview · AoE II</title>
 <link rel="icon" href="crest.svg">
 <link rel="stylesheet" href="style.css">
 <script defer src="orders.js"></script>
 <script defer src="guides.js"></script>
+<script defer src="team.js"></script>
 <script defer src="session.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
 <header>
   <div class="brand"><img src="crest.svg" alt="" width="36" height="40"> RTS Overlay</div>
-  <span class="edition">AGE OF EMPIRES II</span>
-  <nav><button id="browse">Builds</button><button id="team" data-icon="villagers">Team</button><button id="history" data-icon="clock">Practice</button><button id="settings" data-icon="settings">Settings</button></nav>
+  <span class="edition">AoE II · v0.2 preview</span>
+  <nav><button id="browse">Builds</button><button id="commands" data-icon="bow">AI commands</button><button id="team" data-icon="villagers">Team</button><button id="history" data-icon="clock">Practice</button><button id="settings" data-icon="settings">Settings</button></nav>
 </header>
 <div id="message" role="status"></div>
 <div id="layout">
@@ -50,7 +51,7 @@
   </section>
   <div id="slot">
     <article id="panel">
-      <div class="row floating"><strong id="miniTitle"></strong><button id="panelEdit" class="small">Edit</button><button id="restore" class="small">Expand</button></div>
+      <div class="row floating"><strong id="miniTitle"></strong><button id="panelCommands" class="small" aria-label="AI commands">AI</button><button id="panelTeam" class="small">Team</button><button id="panelEdit" class="small">Edit</button><button id="restore" class="small">Expand</button></div>
       <div class="row controls">
         <div id="timer"><button id="play" aria-label="Start timer" title="Start timer"></button><output id="elapsed" aria-label="Elapsed time" aria-live="off">00:00</output>
           <button id="minus" title="Subtract one second">−1s</button><button id="plus" title="Add one second">+1s</button>
@@ -59,6 +60,8 @@
         <label class="check" title="Advance the guide using its timestamps"><input type="checkbox" id="auto">Auto-step</label>
         <div class="move"><button id="previous" data-icon="left" aria-label="Previous step"></button><button id="next" class="primary">Next step</button></div>
       </div>
+      <button id="rallyRow" class="brief" hidden><strong id="rallyClock"></strong><span id="rallyText"></span></button>
+      <div id="pinRow" class="brief" hidden><span id="pinText"></span><button class="small" id="unpin">Unpin</button></div>
       <progress id="progress" max="1" value="0" aria-label="Guide completion"></progress>
       <div class="row current"><div class="eyebrow" id="stage"></div><span id="age"></span></div>
       <small id="comparison"></small>
