@@ -38,7 +38,7 @@ jobs:
           - {os: ubuntu-24.04, channel: chrome}
           - {os: macos-26, channel: chrome}
           - {os: macos-15-intel, channel: chrome}
-          - {os: macos-26-intel, channel: chrome, headed: '1'}
+          - {os: macos-26-intel, channel: chrome}
           - {os: windows-2025, channel: chrome}
           - {os: windows-11-arm, channel: msedge}
     runs-on: ${{ matrix.os }}
@@ -54,10 +54,14 @@ jobs:
         run: |
           python -m pip install --require-hashes --only-binary=:all: -r tests/requirements.txt
           python -m pip check
+      - name: Check JSON file icons on the Intel macOS 26 image
+        if: matrix.os == 'macos-26-intel'
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: python -I -u tests/intel_icons.py
       - name: Build and run extracted ZIP offline
         env:
           PYTHONUTF8: '1'
-          HEADED: ${{ matrix.headed }}
           BROWSER_CHANNEL: ${{ matrix.channel }}
         run: |
           python tools/package.py

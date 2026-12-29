@@ -128,9 +128,13 @@ def exercise(page, entry, output, report):
     expect(stage).to_contain_text(re.compile(r"step\s+1\b", re.I))
     elapsed = page.locator("#elapsed")
     initial = elapsed.inner_text()
+    page.bring_to_front()
     page.locator("#play").click()
+    expect(page.locator("#play")).to_have_accessible_name("Pause timer")
+    print("Timer started", page.evaluate("() => [document.visibilityState, document.hasFocus()]"), flush=True)
     expect(elapsed).not_to_have_text(initial)
     page.locator("#play").click()
+    expect(page.locator("#play")).to_have_accessible_name("Start timer")
     paused = elapsed.inner_text()
     # Sample over a full displayed second rather than just checking the icon.
     page.wait_for_timeout(1200)
