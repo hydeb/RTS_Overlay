@@ -1,0 +1,47 @@
+# Offline AoE2 guide format
+
+Use one UTF-8 JSON object per file. A minimal guide looks like this.
+
+```json
+{
+  "name": "Opening drill",
+  "civilization": "Generic",
+  "build_order": [
+    {
+      "time": "0:00",
+      "age": 1,
+      "villager_count": 3,
+      "resources": { "wood": 0, "food": 0, "gold": 0, "stone": 0, "builder": 3 },
+      "notes": ["Build two houses.", "Queue villagers."]
+    }
+  ]
+}
+```
+
+## Schema and limits
+
+The executable schema is [offline/orders.js](offline/orders.js). Both input and compact normalized output must fit in 262,144 UTF-8 bytes. A leading BOM is accepted. Each object is limited to 48 unique fields, and nesting is limited to eight arrays or objects. Duplicate names, Object.prototype property names, `prototype` and `toJSON` are rejected at every level. Text limits count UTF-16 code units. Text excludes isolated surrogates, C0/C1 controls except tab, LF and CR, DEL, directional embeddings, overrides and isolates.
+
+| Field | Accepted values |
+| --- | --- |
+| name | Required nonblank text up to 160 units |
+| civilization | Nonblank text up to 80 units or 1–80 such names. Defaults to Generic. Spelling is open for new civilizations. |
+| author | Optional text up to 160 units |
+| source, description | Optional text up to 2,048 units each |
+| map, difficulty, team, role, version | Optional text up to 80 units each. A finite numeric version is converted to text. |
+| build_order | Array of 1–512 step objects in display order |
+| step.age | Required integer from -1 through 4. Values 1–4 mean Dark, Feudal, Castle and Imperial. Values below 1 leave the age unspecified. |
+| step.villager_count | Required integer from -1 through 1,000 |
+| step.resources | Required object with wood, food, gold and stone, plus optional builder defaulting to 0. Integers from -1 through 1,000 indicate worker assignments. A count of -1 leaves the field unspecified. |
+| step.notes | Required array of 0–32 strings, up to 1,024 units each |
+| step.time | Optional blank or minutes and seconds, with 1–4 minute digits and 1–2 second digits from 0 through 59. Normalized to M:SS. |
+
+Names and civilizations are trimmed. Other absent text fields default to empty strings. Unknown fields are discarded on import. Keep originals if you rely on custom metadata. The parser treats markup, URLs and upstream `@folder/icon.webp@` references as inert strings. Render data via text nodes. Never interpret it as HTML, a URL, a filesystem path or code. Exporting plain text does not make a guide safe to load in an older HTML-based renderer.
+
+The supported subset follows the AoE2 template in CraftySalamander/RTS_Overlay at `65daf98060bfbef0fdffb28868c7e425e2ed4888`. A name, bounded counts and well-formed time strings are stricter requirements here. Other games and arbitrary extensions are outside this schema. Compatibility tests use the template and constructed examples. No exhaustive corpus verification is implied.
+
+## Timing estimates
+
+Only use a timed sequence when all timestamps are present and nondecreasing. Manual guides may omit times or include out-of-order targets. `Orders.estimate(guide)` returns a new guide, replacing its timestamps with planning estimates in game seconds. It assumes one continuously producing Town Center, no idle time and no lost villagers. A blank villager count of -1 uses the sum of positive assignments. Like the upstream model, it recognizes exact Town Center icon tokens for Loom, Wheelbarrow, Handcart, TownWatch and TownPatrol once each, for example `@town_center/LoomDE.webp@`.
+
+The estimate adapts the upstream civilization bonuses for single selections. It accounts for skipped ages, never reverses elapsed time, credits free Bengali villagers toward future production, and separates tied final steps by one second. Multiple civilizations use generic rates. Balance updates, alternative starts and multi-center production may change actual timings. Check and adjust targets during practice.
