@@ -1,0 +1,206 @@
+[
+  {
+    "platform": "macOS 26 Apple Silicon",
+    "job": "https://github.com/hydeb/RTS_Overlay/actions/runs/52442492145/job/162228721853",
+    "os": "Darwin 25.6.0 arm64",
+    "passed": true,
+    "local_requests": [
+      "index.html",
+      "style.css",
+      "orders.js",
+      "guides.js",
+      "session.js",
+      "app.js",
+      "crest.svg",
+      "landscape.svg",
+      "crest.svg",
+      "index.html",
+      "style.css",
+      "orders.js",
+      "guides.js",
+      "session.js",
+      "app.js",
+      "crest.svg",
+      "landscape.svg",
+      "crest.svg",
+      "style.css"
+    ],
+    "unexpected_requests": [],
+    "errors": [],
+    "layouts": [
+      {
+        "viewport": 1440,
+        "content": 1440
+      },
+      {
+        "viewport": 390,
+        "content": 390
+      }
+    ],
+    "sha256": "f5be2584b3b80253cb882e8d12a6480ea66ee98eb2ce26d9cb06fc25650790f2",
+    "channel": "chrome",
+    "chromium": "159.0.8154.59",
+    "performance": {
+      "navigation_ms": 936.0999999999913,
+      "ready_observed_ms": 2280.7999999999884,
+      "js_heap_bytes": 10000000
+    },
+    "compact_width": 448,
+    "overlay": "Document PiP"
+  },
+  {
+    "platform": "Windows 11 Arm64",
+    "job": "https://github.com/hydeb/RTS_Overlay/actions/runs/52442675424/job/162229355276",
+    "os": "Windows 11 ARM64",
+    "passed": true,
+    "local_requests": [
+      "index.html",
+      "style.css",
+      "orders.js",
+      "guides.js",
+      "session.js",
+      "app.js",
+      "crest.svg",
+      "landscape.svg",
+      "crest.svg",
+      "index.html",
+      "style.css",
+      "orders.js",
+      "guides.js",
+      "session.js",
+      "app.js",
+      "crest.svg",
+      "landscape.svg",
+      "crest.svg",
+      "style.css"
+    ],
+    "unexpected_requests": [],
+    "errors": [],
+    "layouts": [
+      {
+        "viewport": 1440,
+        "content": 1440
+      },
+      {
+        "viewport": 390,
+        "content": 390
+      }
+    ],
+    "sha256": "f5be2584b3b80253cb882e8d12a6480ea66ee98eb2ce26d9cb06fc25650790f2",
+    "channel": "msedge",
+    "chromium": "159.0.4402.55",
+    "performance": {
+      "navigation_ms": 303.79999999998836,
+      "ready_observed_ms": 1401.1999999999825,
+      "js_heap_bytes": 10000000
+    },
+    "compact_width": 448,
+    "export_requested": true,
+    "edge_internal_ui": {
+      "downloads-hub": 28,
+      "fileicon": 1,
+      "resources": 15
+    },
+    "overlay": "Document PiP"
+  },
+  {
+    "platform": "Windows Server 2025 x64",
+    "job": "https://github.com/hydeb/RTS_Overlay/actions/runs/52442675424/job/162229355851",
+    "os": "Windows 2025Server AMD64",
+    "passed": true,
+    "local_requests": [
+      "index.html",
+      "style.css",
+      "orders.js",
+      "guides.js",
+      "session.js",
+      "app.js",
+      "crest.svg",
+      "landscape.svg",
+      "crest.svg",
+      "index.html",
+      "style.css",
+      "orders.js",
+      "guides.js",
+      "session.js",
+      "app.js",
+      "crest.svg",
+      "landscape.svg",
+      "crest.svg",
+      "style.css"
+    ],
+    "unexpected_requests": [],
+    "errors": [],
+    "layouts": [
+      {
+        "viewport": 1440,
+        "content": 1440
+      },
+      {
+        "viewport": 390,
+        "content": 390
+      }
+    ],
+    "sha256": "f5be2584b3b80253cb882e8d12a6480ea66ee98eb2ce26d9cb06fc25650790f2",
+    "channel": "chrome",
+    "chromium": "159.0.8154.59",
+    "performance": {
+      "navigation_ms": 65.40000000002328,
+      "ready_observed_ms": 545.6999999999534,
+      "js_heap_bytes": 10000000
+    },
+    "compact_width": 448,
+    "export_requested": true,
+    "overlay": "Document PiP"
+  },
+  {
+    "platform": "Ubuntu 24.04 x64",
+    "job": "https://github.com/hydeb/RTS_Overlay/actions/runs/52442675424/job/162229356018",
+    "os": "Linux 7.0.0-1020-azure x86_64",
+    "passed": true,
+    "local_requests": [
+      "index.html",
+      "style.css",
+      "orders.js",
+      "guides.js",
+      "session.js",
+      "app.js",
+      "crest.svg",
+      "landscape.svg",
+      "crest.svg",
+      "index.html",
+      "style.css",
+      "orders.js",
+      "guides.js",
+      "session.js",
+      "app.js",
+      "crest.svg",
+      "landscape.svg",
+      "crest.svg",
+      "style.css"
+    ],
+    "unexpected_requests": [],
+    "errors": [],
+    "layouts": [
+      {
+        "viewport": 1440,
+        "content": 1440
+      },
+      {
+        "viewport": 390,
+        "content": 390
+      }
+    ],
+    "sha256": "f5be2584b3b80253cb882e8d12a6480ea66ee98eb2ce26d9cb06fc25650790f2",
+    "channel": "chrome",
+    "chromium": "158.0.8127.88",
+    "performance": {
+      "navigation_ms": 441.40000000000873,
+      "ready_observed_ms": 499.1000000000058,
+      "js_heap_bytes": 10000000
+    },
+    "compact_width": 448,
+    "export_requested": true,
+    "overlay": "Document PiP"
+  }
+]
