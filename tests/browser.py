@@ -275,6 +275,31 @@ def exercise(page, entry, output, report):
             return pip.querySelector('#notes').textContent.includes('One to wood')
                 && pip.querySelector('#miniTitle em') === null;
         }"""), "Detached guide content mismatch")
+        print("Editing the running build inside Document PiP", flush=True)
+        check(page.evaluate("""() => {
+            const pip = window.documentPictureInPicture.window.document;
+            const get = id => pip.getElementById(id);
+            get('play').click();
+            get('panelEdit').click();
+            const notes = get('body').querySelector('textarea');
+            notes.value = 'PiP live change';
+            notes.dispatchEvent(new Event('input'));
+            return get('dialog').open && get('editClock').textContent.startsWith('Running ');
+        }"""), "Missing live PiP editor")
+        page.wait_for_function("""() => {
+            const pip = window.documentPictureInPicture.window.document;
+            return pip.getElementById('elapsed').textContent !== '00:01';
+        }""")
+        check(page.evaluate("""() => {
+            const pip = window.documentPictureInPicture.window.document;
+            const get = id => pip.getElementById(id);
+            const before = get('elapsed').textContent;
+            get('body').querySelector('button.primary').click();
+            return get('stage').textContent.startsWith('Step 2 of') && get('notes').textContent === 'PiP live change'
+                && get('play').title === 'Pause timer' && get('elapsed').textContent >= before;
+        }"""), "PiP edit reset a running guide")
+        page.wait_for_function("() => !document.body.inert && !!document.getElementById('dialog')")
+        report["live_pip_edit"] = True
         print("Closing Document PiP", flush=True)
         page.evaluate("() => window.documentPictureInPicture.window.close()")
         expect(page.locator("#notes")).to_be_visible()

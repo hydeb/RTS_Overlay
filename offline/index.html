@@ -50,7 +50,7 @@
   </section>
   <div id="slot">
     <article id="panel">
-      <div class="row floating"><strong id="miniTitle"></strong><button id="restore" class="small">Expand</button></div>
+      <div class="row floating"><strong id="miniTitle"></strong><button id="panelEdit" class="small">Edit</button><button id="restore" class="small">Expand</button></div>
       <div class="row controls">
         <div id="timer"><button id="play" aria-label="Start timer" title="Start timer"></button><output id="elapsed" aria-label="Elapsed time" aria-live="off">00:00</output>
           <button id="minus" title="Subtract one second">−1s</button><button id="plus" title="Add one second">+1s</button>
@@ -65,6 +65,7 @@
       <div id="notes" aria-live="polite"></div>
       <div id="resources"></div>
       <div class="upcoming" id="upcoming"></div>
+      <small id="editStatus" role="status"></small>
       <div id="reminder" role="status"></div>
     </article>
     <p id="detached" hidden>Overlay open in a separate window. Close it to return the controls here.</p>
@@ -76,7 +77,7 @@
 </main>
 </div>
 <dialog id="dialog" aria-labelledby="heading">
-  <div class="row"><h2 id="heading"></h2><button id="close" aria-label="Close" data-icon="close"></button></div>
+  <div class="row"><h2 id="heading"></h2><span id="editClock" hidden></span><button id="close" aria-label="Close" data-icon="close"></button></div>
   <div id="body"></div>
   <p role="alert" id="error"></p>
 </dialog>

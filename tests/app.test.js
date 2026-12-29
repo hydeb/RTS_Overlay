@@ -42,7 +42,7 @@ class Element {
     }
   }
 }
-function open(storage = new Map()) {
+function open(storage = new Map(), timer = performance) {
   const html = read('index.html');
   const ids = Object.fromEntries([...html.matchAll(/<(\w+)[^>]+?id="([^"]+)"/g)]
     .map(([,tag,id]) => [id,new Element(tag,id)]));
@@ -59,7 +59,7 @@ function open(storage = new Map()) {
     createElementNS:(_,tag) => new Element(tag),
   };
   const context = vm.createContext({
-    document,window:{},TextEncoder,TextDecoder,performance,
+    document,window:{},TextEncoder,TextDecoder,performance:timer,
     localStorage:{ getItem:k => storage.get(k) ?? null, setItem:(k,v) => storage.set(k,v) },
     clearInterval() {}, setInterval() {}, confirm:() => true,
   });
@@ -224,4 +224,121 @@ test('history averages manual entries only, drops retraced steps and resets on a
   ui.sequence.children.at(-1).firstChild.click();
   ui.next.click();
   assert.equal(ui.comparison.textContent,'');
+});
+
+function descendants(node,tag) {
+  return (node.tag === tag ? [node] : []).concat(...node.children.map(n => descendants(n,tag)));
+}
+function setValue(node,value) { node.value = value; node.oninput(); }
+function command(ui,text) { ui.body.find('button',text).click(); }
+
+test('live starter copy and custom edit keep running time, step, split and paused state', () => {
+  let now = 0;
+  const storage = new Map();
+  const {ui} = open(storage,{now:() => now});
+  ui.play.click();
+  now = 10000;
+  ui.next.click();
+  const split = ui.comparison.textContent;
+  ui.edit.click();
+  assert.match(ui.body.textContent,/Step 2 \//);
+  setValue(descendants(ui.body,'textarea')[0],'Watch the woodline');
+  now = 20000;
+  command(ui,'Save build');
+  assert.equal(ui.elapsed.textContent,'00:32');
+  assert.equal(ui.play.title,'Pause timer');
+  assert.match(ui.stage.textContent,/Step 2 of/);
+  assert.equal(ui.comparison.textContent,split);
+  assert.equal(ui.notes.textContent,'Watch the woodline');
+  assert.equal(ui.title.textContent,'Scout Rush (copy)');
+  now = 30000;
+  ui.play.click();
+  ui.edit.click();
+  now = 90000;
+  command(ui,'Previous');
+  command(ui,'Add step');
+  command(ui,'Save build');
+  assert.match(ui.stage.textContent,/Step 3 of/);
+  assert.equal(ui.notes.textContent,'Watch the woodline');
+  assert.equal(ui.comparison.textContent,split);
+  assert.equal(ui.elapsed.textContent,'00:48');
+  assert.equal(ui.play.title,'Start timer');
+  const saved = JSON.parse(storage.get('rts.offline.v1.library'));
+  assert.equal(saved.length,1);
+  assert.deepEqual(Object.keys(saved[0].build_order[2]).sort(),['age','notes','resources','time','villager_count']);
+  ui.library.children[0].firstChild.click();
+  assert.equal(ui.title.textContent,'Scout Rush');
+  assert.equal(ui.elapsed.textContent,'00:00');
+  assert.match(ui.stage.textContent,/Step 1 of/);
+});
+
+test('compact editor follows moved steps and selects next or previous on deletion', () => {
+  const {ui,document} = open();
+  ui.plus.click();
+  ui.next.click();
+  ui.next.click();
+  ui.compact.click();
+  const notes = ui.notes.textContent;
+  ui.panelEdit.click();
+  command(ui,'Move up');
+  command(ui,'Save build');
+  assert.match(ui.stage.textContent,/Step 2 of/);
+  assert.equal(ui.notes.textContent,notes);
+  ui.panelEdit.click();
+  command(ui,'Remove step');
+  command(ui,'Save build');
+  assert.match(ui.notes.textContent,/six villagers/);
+  assert.equal(ui.elapsed.textContent,'00:01');
+  assert.ok(document.body.classList.contains('compact'));
+  ui.sequence.children.at(-1).firstChild.click();
+  ui.panelEdit.click();
+  command(ui,'Remove step');
+  command(ui,'Save build');
+  assert.equal(ui.next.textContent,'Finish');
+  assert.equal(ui.elapsed.textContent,'00:01');
+});
+
+test('edit follows auto-step while time advances, switching to manual on a conflicting schedule', () => {
+  let now=0;
+  const {ui} = open(new Map(),{now:()=>now});
+  ui.auto.checked=true;
+  ui.auto.onchange();
+  ui.play.click();
+  ui.edit.click();
+  now=50000;
+  command(ui,'Save build');
+  assert.match(ui.stage.textContent,/Step 2 of/);
+  assert.equal(ui.auto.checked,true);
+  ui.edit.click();
+  setValue(descendants(descendants(ui.body,'section')[0],'input')[0],'3:00');
+  command(ui,'Save build');
+  assert.equal(ui.auto.checked,false);
+  assert.match(ui.stage.textContent,/Step 2 of/);
+  assert.equal(ui.elapsed.textContent,'01:20');
+  assert.equal(ui.play.title,'Pause timer');
+});
+
+test('invalid edits, cancel and JSON review leave the active run intact', () => {
+  const {ui} = open();
+  ui.plus.click(); ui.next.click();
+  ui.edit.click();
+  command(ui,'Edit JSON');
+  const raw=descendants(ui.body,'textarea')[0], guide=JSON.parse(raw.value);
+  raw.value='{';
+  command(ui,'Review build');
+  assert.ok(ui.error.textContent);
+  ui.close.click();
+  assert.match(ui.stage.textContent,/Step 2 of/);
+  assert.equal(ui.elapsed.textContent,'00:01');
+  ui.edit.click();
+  command(ui,'Edit JSON');
+  guide.build_order.unshift({...guide.build_order[0],notes:['Inserted']});
+  descendants(ui.body,'textarea')[0].value=JSON.stringify(guide);
+  command(ui,'Review build');
+  command(ui,'Save build');
+  assert.match(ui.stage.textContent,/Step 3 of/);
+  assert.equal(ui.elapsed.textContent,'00:01');
+  ui.new.click(); command(ui,'Save build');
+  assert.match(ui.stage.textContent,/Step 1 of/);
+  assert.equal(ui.elapsed.textContent,'00:00');
 });

@@ -23,7 +23,7 @@
   function verify() {
     ensure(row(guide.name) && row(extra.name) && !get('backup').disabled);
     row(guide.name).closest('button').click();
-    ensure(get('notes').textContent.includes('Keep <em>text</em>') && !get('notes').querySelector('em'));
+    ensure(get('notes').textContent.includes('Keep <em>text</em> live edit') && !get('notes').querySelector('em'));
     ensure(performance.getEntriesByType('resource').every(r => r.name.startsWith('file:')));
   }
   ensure(location.protocol === 'file:' && get('title').textContent === 'Scout Rush');
@@ -36,6 +36,16 @@
   ensure(get('title').textContent === guide.name);
   const temporary = () => get('message').textContent.includes('session only');
   const session = temporary();
+  get('plus').click();
+  get('compact').click();
+  get('panelEdit').click();
+  const notes = get('body').querySelector('textarea');
+  notes.value += ' live edit';
+  notes.dispatchEvent(new Event('input'));
+  get('body').querySelector('button.primary').click();
+  ensure(!get('dialog').open && get('elapsed').textContent === '00:01' &&
+    get('notes').textContent.includes('live edit') && get('restore').offsetWidth > 0);
+  get('restore').click();
   const prior = get('message').textContent;
   await upload('backupFile', JSON.stringify([extra, {}]), () => get('message').textContent !== prior);
   ensure(!get('dialog').open && !row(extra.name) && row(guide.name));

@@ -66,6 +66,7 @@
   }
   function modal(title) {
     ui.heading.textContent = title;
+    ui.editClock.hidden = true;
     ui.error.textContent = '';
     ui.body.replaceChildren();
     if (!ui.dialog.open) ui.dialog.showModal();
@@ -226,7 +227,23 @@
     }
     return node;
   }
-  function select(g) {
+  // Original row numbers live only in the editor. A new row has no origin.
+  function followStep(origins,index) {
+    const exact = origins.indexOf(index);
+    if (exact !== -1) return exact;
+    // On deletion prefer the next surviving original step, then the previous.
+    let next = -1, previous = -1;
+    origins.forEach((old,i) => {
+      if (old < 0) return;
+      if (old > index && (next < 0 || old < origins[next])) next = i;
+      if (old < index && (previous < 0 || old > origins[previous])) previous = i;
+    });
+    return next >= 0 ? next : previous >= 0 ? previous : Math.min(index,origins.length-1);
+  }
+  function select(g,origins) {
+    if (origins) tick(); // Auto-step may have advanced while the editor was open.
+    const oldTimes = times;
+    const wasAuto = ui.auto.checked;
     active = g;
     times = steps().map(s => seconds(s.time));
     ui.title.textContent = ui.miniTitle.textContent = g.name;
@@ -234,7 +251,17 @@
     ui.summary.textContent = g.description || [g.author, g.version].filter(Boolean).join(' · ');
     ui.remove.hidden = !custom.includes(g);
     ui.auto.disabled = !timed(times);
-    ui.auto.checked = false;
+    if (origins) {
+      step = followStep(origins,step);
+      const entries = new Map(splits);
+      splits.clear();
+      origins.forEach((old,index) => {
+        if (entries.has(old) && times[index] !== null)
+          splits.set(index,entries.get(old) + oldTimes[old] - times[index]);
+      });
+      // A retimed or incomplete schedule must never jump the user to a different step.
+      ui.auto.checked = wasAuto && !ui.auto.disabled && stepAt(times,Math.floor(clock.read())) === step;
+    }
     ui.auto.parentNode.title = ui.auto.disabled ? 'Add ordered times to every step to enable' : 'Follow the practice clock';
     ui.sequence.replaceChildren();
     steps().forEach((s,i) => {
@@ -246,6 +273,13 @@
       ui.sequence.append(item);
     });
     library();
+    if (origins) {
+      render();
+      const warning = wasAuto && !ui.auto.checked ? 'Auto-step off. ' : '';
+      ui.editStatus.textContent = warning + (ui.message.textContent.includes('session only')
+        ? 'Session only. Back up before closing.' : 'Build updated.');
+      return;
+    }
     reset();
     if (window.matchMedia?.('(max-width:850px)').matches) ui.title.scrollIntoView({block:'start'});
   }
@@ -289,6 +323,7 @@
     if (i < 0 || i >= steps().length) return;
     if (finished) reset();
     ui.auto.checked = false;
+    ui.editStatus.textContent = '';
     if (i !== step) {
       for (const index of splits.keys()) if (index >= i) splits.delete(index);
       const now = clock.read();
@@ -302,6 +337,10 @@
     const t = Math.floor(clock.read());
     const reading = stamp(t);
     if (ui.elapsed.textContent !== reading) ui.elapsed.textContent = reading;
+    if (ui.dialog.open && !ui.editClock.hidden) {
+      const status = (clock.running ? 'Running ' : 'Paused ') + reading;
+      if (ui.editClock.textContent !== status) ui.editClock.textContent = status;
+    }
     if (ui.auto.checked && !finished) {
       const current = stepAt(times,t);
       if (current !== step) { step = current; render(); }
@@ -323,6 +362,7 @@
     tick();
   }
   function reset() {
+    ui.editStatus.textContent = '';
     clock.reset();
     splits.clear();
     lastReminder = 0;
@@ -365,7 +405,7 @@
   }
   ui.export.onclick = () => download(active,'build-order.json');
   ui.print.onclick = () => window.print();
-  function save(g, original) {
+  function save(g, original, origins) {
     if (all().some(other => other !== original && other.name === g.name))
       throw Error('This name is already in use. Choose another name to keep both guides.');
     const updated = original ? custom.map(old => old === original ? g : old) : [...custom,g];
@@ -377,7 +417,7 @@
 
     ui.query.value = '';
     filters[0].click();
-    select(g);
+    select(g,origins);
   }
   ui.remove.onclick = () => {
     if (!custom.includes(active) || !confirm('Delete this custom build from this browser?')) return;
@@ -437,11 +477,33 @@
     if (e.dataTransfer.files.length === 1) load(e.dataTransfer.files[0]);
     else notice('Drop one JSON file at a time.');
   };
-  function editor(g,original) {
-    modal(original ? 'Edit build order' : 'New build order');
+  function reviewedOrigins(before,after,origins) {
+    if (!origins) return;
+    // JSON contains no internal IDs. Match identical rows in occurrence order,
+    // then associate changed rows by position where that slot remains free.
+    const matches = new Map();
+    before.forEach((row,j) => {
+      const key = stringify(row);
+      if (!matches.has(key)) matches.set(key,[]);
+      matches.get(key).push(j);
+    });
+    const indices = after.map(row => matches.get(stringify(row))?.shift());
+    const used = new Set(indices);
+    return indices.map((old,j) => old !== undefined ? origins[old] :
+      (!used.has(j) && j < origins.length ? origins[j] : -1));
+  }
+  function editor(g,original,origins,focusIndex=0) {
+    modal(origins ? (original ? 'Edit build' : 'Edit a copy') : 'New build order');
     const draft = JSON.parse(stringify(g));
-    if (!original && all().some(x => x.name === draft.name)) draft.name = draft.name.slice(0,152) + ' (copy)';
-    let i = 0;
+    if (!original && all().some(x => x.name === draft.name)) {
+      const base = draft.name.slice(0,148);
+      let n = 1;
+      do {
+        draft.name = base + (n === 1 ? ' (copy)' : ' (copy ' + n + ')');
+        n++;
+      } while (all().some(x => x.name === draft.name));
+    }
+    let i = focusIndex;
     const fields = el('div',undefined,'grid');
     for (const key of ['name','civilization','map','difficulty','team','role','version','description','author','source','video']) {
       const field = input(key === 'civilization' ? civ(draft) : draft[key]);
@@ -493,28 +555,33 @@
         copy.time = '';
         copy.notes = [''];
         rows.splice(++i,0,copy);
+        origins?.splice(i,0,-1);
         showStep();
       });
       add.disabled = rows.length >= 512;
       const remove = button('Remove step',() => {
         rows.splice(i,1);
+        origins?.splice(i,1);
         i = Math.min(i,rows.length-1);
         showStep();
       });
       remove.disabled = rows.length === 1;
       const up = button('Move up',() => {
         [rows[i-1],rows[i]] = [rows[i],rows[i-1]];
+        if (origins) [origins[i-1],origins[i]] = [origins[i],origins[i-1]];
         i--;
         showStep();
       });
       up.disabled = i === 0;
       commands.append(add,remove,up);
-      card.replaceChildren(options,stats,label('Instructions (one per line)',notes),picker,commands);
+      const instructions = label('Instructions (one per line)',notes);
+      if (origins) card.replaceChildren(options,instructions,picker,stats,commands);
+      else card.replaceChildren(options,stats,instructions,picker,commands);
     }
     showStep();
     const actions = el('div',undefined,'actions');
     actions.append(button('Save build',() => attempt(() => {
-      save(parse(stringify(draft)),original);
+      save(parse(stringify(draft)),original,origins);
       ui.dialog.close();
     }),'primary'),button('Estimate times',() => attempt(() => {
       const computed = estimate(draft);
@@ -528,14 +595,45 @@
       raw.maxLength = MAX_BYTES;
       raw.value = stringify(draft);
       raw.setAttribute('aria-label','Guide JSON');
-      ui.body.append(raw,button('Review build',() => attempt(() => editor(parse(raw.value),original))));
+      ui.body.append(raw,button('Review build',() => attempt(() => {
+        const reviewed = parse(raw.value);
+        const mapped = reviewedOrigins(rows,reviewed.build_order,origins);
+        editor(reviewed,original,mapped,mapped ? followStep(mapped,step) : 0);
+      })));
     }));
-    ui.body.append(fields,card,actions);
+    if (origins) {
+      ui.editClock.hidden = !prefs.timer;
+      tick();
+      const details = el('details');
+      details.append(el('summary','Build details · ' + draft.name),fields);
+      actions.classList.add('editActions');
+      ui.body.append(actions,card,details);
+    } else ui.body.append(fields,card,actions);
   }
   ui.new.onclick = () => editor(parse(stringify({name:'New strategy',build_order:[
     {villager_count:3,age:1,resources:{food:3,wood:0,gold:0,stone:0},notes:[''],time:'0:00'},
   ]})),null);
-  ui.edit.onclick = () => editor(active,custom.includes(active) ? active : null);
+  ui.edit.onclick = () => editor(active,custom.includes(active) ? active : null,
+    steps().map((_,j) => j),step);
+  // Keep a single dialog and draft, including inside Document Picture-in-Picture.
+  function returnEditor() {
+    if (ui.dialog.ownerDocument && ui.dialog.ownerDocument !== document) {
+      const reopen = ui.dialog.open;
+      if (reopen) ui.dialog.close();
+      document.body.append(ui.dialog);
+      document.body.inert = false;
+      if (reopen) ui.dialog.showModal();
+    }
+  }
+  ui.dialog.onclose = () => { if (!ui.dialog.open) returnEditor(); };
+  ui.panelEdit.onclick = () => {
+    if (ui.dialog.open) return;
+    if (child && !child.closed) {
+      child.document.body.append(ui.dialog);
+      document.body.inert = true;
+    }
+    ui.edit.onclick();
+  };
   function menu(values,selected) {
     const select = el('select');
     for (const value of values) {
@@ -701,6 +799,7 @@
   }
   document.addEventListener('keydown',keys);
   function restore() {
+    returnEditor();
     document.body.classList.remove('compact');
     ui.detached.hidden = true;
     ui.slot.prepend(ui.panel);

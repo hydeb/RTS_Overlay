@@ -165,6 +165,21 @@ def exercise_guide(command, entry, diagnostic, output, report, origin=None):
           "Guide state lost on return")
     (output / (report["browser"] + "-guide.png")).write_bytes(base64.b64decode(command("screenshot")))
 
+    print("Checking a paused edit in Compact mode", flush=True)
+    click("#compact")
+    click("#panelEdit")
+    check(script("""return el('dialog').open && el('body').textContent.includes('Step 2 /')"""),
+          "Editor did not open at current step")
+    script("""const notes = el('body').querySelector('textarea');
+        notes.value = 'Changed during practice';
+        notes.dispatchEvent(new Event('input'));""")
+    click("#body button.primary")
+    check(script("""return el('stage').textContent.startsWith('Step 2 of') &&
+        el('play').title === 'Start timer' && el('notes').textContent === 'Changed during practice' &&
+        el('restore').offsetWidth > 0""") and script("return el('elapsed').textContent") == paused,
+          "Compact edit lost time, position or instructions")
+    report["live_compact_edit"] = True
+    click("#restore")
     print("Checking editor and local reload", flush=True)
     click("#new")
     script("document.querySelector('.picker button').click(); el('body').querySelector('button.primary').click()")

@@ -201,3 +201,23 @@ textarea{height:auto;resize:vertical}
 .picker svg,#notes svg{color:var(--accent);vertical-align:middle}
 #notes svg{margin:0 4px;width:1em;height:1em}
 @media(max-width:385px){header{flex-wrap:wrap;justify-content:center;height:auto;padding:8px 0 2px;gap:0}nav{justify-content:space-around;width:100%}.roster{grid-template-columns:1fr}}
+
+/* Editing a running guide keeps the current step and save action close together. */
+#miniTitle{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#editStatus:empty{display:none}
+#editStatus{display:block;margin-top:8px;color:var(--green)}
+.editActions{margin-top:0}
+#editClock{font-variant-numeric:tabular-nums;color:var(--green);font-size:14px}
+#editClock:not([hidden]){margin-left:auto}
+.card .picker + .stats{margin-top:16px}
+dialog details{margin-top:16px;overflow-wrap:anywhere}
+dialog summary{cursor:pointer;color:var(--accent);margin-bottom:12px}
+@media(max-width:480px){
+ dialog{padding:12px}
+ dialog h2{font-size:18px}
+ #editClock{font-size:12px}
+ .card .row{gap:4px;font-size:13px}
+ .card{padding:10px}
+ .editActions{gap:5px}
+ .editActions button,.card button{font-size:13px;padding:5px 7px;min-height:33px}
+}

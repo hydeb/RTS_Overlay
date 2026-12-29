@@ -19,6 +19,12 @@ While focused on the guide, use left/right arrows to move and T to toggle the ti
 
 Prefer a second monitor or side-by-side windows. Try borderless mode on Windows. On a Mac running CrossOver, Wine or Parallels keep the guide in the host browser and try the same desktop Space with the game in a window. Exclusive fullscreen, Spaces and VM capture can hide other windows. There is no click-through, background key capture or automatic input.
 
+## Edit during a match
+
+Press Edit in the guide, Compact view or floating panel. The editor starts on your current step. The clock keeps running or stays paused while you type. Change the instructions, allocations or timing and press Save build. Expand Build details to rename the guide. Editing a starter saves a custom copy. Later edits update that copy. Close without saving to discard changes.
+
+Adding, deleting or moving other steps keeps you on the same instruction. Removing your current step selects the next surviving original step, or the previous one at the end. The Edit JSON view matches unchanged steps by content and otherwise uses the same position when available. Use the step controls for precise changes to identical steps. Auto-step continues during editing. If your edits leave the schedule incomplete or point the clock at another step, the guide keeps your place and turns Auto-step off. A new guide, switching guides or pressing Restart starts over. Reloading the page loses the active run.
+
 ## Team practice
 
 Choose Team, select two to four players, and enter civilizations and flank or pocket roles. Suggest plan replaces the draft notes. Edit them before saving. Custom civilizations get general advice. These are practice ideas, independent of the game. One team plan is shared across profiles in this browser.
