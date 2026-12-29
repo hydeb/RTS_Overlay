@@ -5,6 +5,7 @@
   'use strict';
 
   const MAX_BYTES = 256 * 1024;
+  const MAX_LIBRARY_BYTES = 6000000;
   const encoder = new TextEncoder();
   const metadata = {
     author: 160, source: 2048, video: 2048, description: 2048, map: 80,
@@ -20,6 +21,13 @@
       encoder.encode(raw).length <= MAX_BYTES, 'A guide must fit in 256 KiB of UTF-8 JSON.');
   }
 
+  function endQuote(raw, i) {
+    while (++i < raw.length && raw[i] !== '"') {
+      if (raw[i] === '\\') i++;
+    }
+    return i;
+  }
+
   // Bound nesting before decoding. JSON.parse handles grammar, escapes and
   // numbers. Avoid recursive revivers and ambiguous, duplicate property names.
   function preflight(raw) {
@@ -33,9 +41,7 @@
         stack.pop();
       } else if (c === '"') {
         const start = i;
-        while (++i < raw.length && raw[i] !== '"') {
-          if (raw[i] === '\\') i++;
-        }
+        i = endQuote(raw, i);
         const keys = stack[stack.length - 1];
         if (!keys) continue;
         let next = i + 1;
@@ -140,6 +146,50 @@
     return result;
   }
 
+  // Frame one object at a time so the single-guide parser sees the original
+  // bytes and duplicate keys, without decoding a potentially huge array first.
+  function parseLibrary(raw) {
+    const invalid = 'Expected a JSON array of 1 to 50 guides.';
+    requireValid(typeof raw === 'string' && raw.length <= MAX_LIBRARY_BYTES &&
+      encoder.encode(raw).length <= MAX_LIBRARY_BYTES, 'A library must fit in 6,000,000 UTF-8 bytes.');
+    const result = [];
+    const names = new Set();
+    let i = raw[0] === '\uFEFF' ? 1 : 0;
+    const whitespace = /[ \n\r\t]*/y;
+    function skipWhitespace() {
+      whitespace.lastIndex = i;
+      whitespace.test(raw);
+      i = whitespace.lastIndex;
+    }
+    skipWhitespace();
+    requireValid(raw[i++] === '[', invalid);
+    do {
+      skipWhitespace();
+      requireValid(raw[i] === '{' && result.length < 50, invalid);
+      const start = i;
+      let depth = 0;
+      do {
+        if (raw[i] === '"') i = endQuote(raw, i);
+        else if (raw[i] === '{') depth++;
+        else if (raw[i] === '}') depth--;
+        i++;
+      } while (depth && i < raw.length);
+      const guide = parse(raw.slice(start, i));
+      requireValid(!names.has(guide.name), 'Duplicate guide name in library.');
+      names.add(guide.name);
+      result.push(guide);
+      skipWhitespace();
+      if (raw[i] === ']') break;
+      requireValid(raw[i++] === ',', invalid);
+    } while (true);
+    i++;
+    skipWhitespace();
+    requireValid(i === raw.length, invalid);
+    requireValid(JSON.stringify(result).length <= 2000000,
+      'A normalized library must fit in 2,000,000 UTF-16 units.');
+    return result;
+  }
+
   function techDuration(tech, duration, civ, speed) {
     if (civ === 'Goths' && tech === 'Loom') return 0;
     if (civ === 'Byzantines' && tech.startsWith('Town')) return 0;
@@ -195,7 +245,7 @@
     return result;
   }
 
-  const api = Object.freeze({ parse, seconds, estimate, MAX_BYTES });
+  const api = Object.freeze({ parse, parseLibrary, seconds, estimate, MAX_BYTES, MAX_LIBRARY_BYTES });
   if (typeof module === 'object' && module.exports) module.exports = api;
   else globalThis.Orders = api;
 })();

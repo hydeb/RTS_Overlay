@@ -6,6 +6,7 @@ const path = require('node:path');
 const Orders = require('../offline/orders.js');
 const root = process.argv[2];
 if (!root) throw Error('Expected a directory containing AoE2 JSON files');
+const collection = [];
 let count = 0, steps = 0;
 for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
   if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
@@ -27,8 +28,13 @@ for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
     assert.equal(Orders.seconds(result.time),Orders.seconds(original.time));
     for (const [key,n] of Object.entries(original.resources)) assert.equal(result.resources[key],n);
   });
+  collection.push(normalized);
   count++;
   steps += normalized.build_order.length;
 }
 assert.ok(count > 0);
+for (let i = 0; i < collection.length; i += 50) {
+  const batch = collection.slice(i,i+50);
+  assert.deepEqual(Orders.parseLibrary(JSON.stringify(batch)),batch);
+}
 console.log({count,steps});

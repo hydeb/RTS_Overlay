@@ -137,3 +137,64 @@ test('estimates use only explicit civilization bonuses and fall back to resource
   const result = Orders.estimate({ ...sparse, civilization: 'Bengalis' });
   assert.deepEqual(result.build_order.map(s => s.time), ['2:10', '2:10', '2:35']);
 });
+
+test('library backups use the single-guide schema, preserve order and normalize names', () => {
+  const first = { ...guide(), name: '  Scout  ', unknown: 'omitted' };
+  const second = { ...guide([step(3, 1, ['}",{', '[\\"]', '🌾'])]), name: 'scout' };
+  const raw = '\uFEFF' + JSON.stringify([first, second], null, 2);
+  const output = Orders.parseLibrary(raw);
+  assert.deepEqual(output, [parse(first), parse(second)]);
+  assert.deepEqual(Orders.parseLibrary(JSON.stringify(output)), output);
+  assert.throws(() => Orders.parseLibrary(JSON.stringify([first, { ...second, name: 'Scout' }])),
+    /Duplicate guide name/);
+  assert.throws(() => Orders.parse(raw));
+});
+
+test('invalid members, duplicate fields and reserved fields reject the entire backup', () => {
+  const valid = JSON.stringify(guide());
+  for (const raw of [undefined, null, 1, [], '', '{}', '[]', valid, '[' + valid + ',]',
+    '[' + valid + ',null]', '[' + valid + ',[]]', '[' + valid, '[' + valid + ']x']) {
+    assert.throws(() => Orders.parseLibrary(raw));
+  }
+  const later = JSON.stringify({ ...guide(), name: 'Other' });
+  const backup = suffix => '[' + valid + ',' + suffix + ']';
+  assert.throws(() => Orders.parseLibrary(backup(later.replace('"age":1', '"age":5'))), /age/);
+  assert.throws(() => Orders.parseLibrary(backup(later.replace('"age":1', '"age":1,"ag\\u0065":1'))),
+    /Duplicate JSON field/);
+  assert.throws(() => Orders.parseLibrary(backup('{"ignored":{"__proto__":1},' + later.slice(1))),
+    /Reserved/);
+  const nested = n => '{"ignored":' + '['.repeat(n) + ']'.repeat(n) + ',' + later.slice(1);
+  assert.equal(Orders.parseLibrary(backup(nested(7))).length, 2);
+  assert.throws(() => Orders.parseLibrary(backup(nested(8))), /nesting/);
+});
+
+test('library count, total byte budget and per-guide input and output sizes are independent', () => {
+  const many = Array.from({ length: 50 }, (_, i) => ({ ...guide(), name: String(i) }));
+  assert.equal(Orders.parseLibrary(JSON.stringify(many)).length, 50);
+  assert.throws(() => Orders.parseLibrary(JSON.stringify([...many, guide()])), /50/);
+  assert.equal(Orders.MAX_LIBRARY_BYTES, 6000000);
+  const full = JSON.stringify([guide()]).padEnd(Orders.MAX_LIBRARY_BYTES);
+  assert.equal(Orders.parseLibrary(full).length, 1);
+  assert.throws(() => Orders.parseLibrary(full + ' '), /6,000,000/);
+  assert.throws(() => Orders.parseLibrary('界'.repeat(2000001)), /6,000,000/);
+  const oversized = { ...guide(), ignored: '界'.repeat(90000) };
+  assert.throws(() => Orders.parseLibrary(JSON.stringify([oversized])), /256/);
+  const almostFull = guide(Array(250).fill(step(3, 1, ['x'.repeat(950)])));
+  assert.throws(() => Orders.parseLibrary(JSON.stringify([almostFull])), /256/);
+});
+
+test('normalized library budget counts compact UTF-16 units, including brackets and separators', () => {
+  const items = Array.from({ length: 10 }, (_, i) => ({
+    ...guide(Array.from({ length: 200 }, () => step(3, 1, ['']))), name: String(i),
+  }));
+  const remaining = 2000000 - JSON.stringify(items.map(parse)).length;
+  const note = 'é' + 'x'.repeat(Math.floor(remaining / 2000) - 1);
+  for (const item of items) {
+    for (const row of item.build_order) row.notes[0] = note;
+  }
+  items[0].description = 'é'.repeat(remaining % 2000);
+  const result = Orders.parseLibrary(JSON.stringify(items));
+  assert.equal(JSON.stringify(result).length, 2000000);
+  items[0].description += 'x';
+  assert.throws(() => Orders.parseLibrary(JSON.stringify(items)), /2,000,000/);
+});
