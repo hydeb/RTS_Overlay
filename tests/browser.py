@@ -124,6 +124,7 @@ def exercise(page, entry, output, report):
     check(page.locator("#panel").evaluate("e => e.scrollWidth <= e.clientWidth + 1"),
           "Compact panel horizontal overflow")
     page.screenshot(path=output / "compact.png", animations="disabled")
+    page.locator("#panel").screenshot(path=output / "compact-panel.png", animations="disabled")
     page.keyboard.press("Escape")
     expect(page.locator("#title")).to_be_visible()
     print("Checking step navigation", flush=True)
@@ -144,6 +145,24 @@ def exercise(page, entry, output, report):
     # Sample over a full displayed second rather than just checking the icon.
     page.wait_for_timeout(1200)
     expect(elapsed).to_have_text(paused)
+
+    # Capture a built-in guide only, before any imports or personal settings.
+    print("Checking compact edit cancellation without losing paused progress", flush=True)
+    page.locator("#compact").click()
+    page.locator("#panelEdit").click()
+    expect(page.locator("#editClock")).to_have_text("Paused " + paused)
+    expect(page.locator("#body .card strong")).to_have_text(re.compile(r"Step 1 /"))
+    page.locator("#dialog").screenshot(path=output / "step-editor.png", animations="disabled")
+    before = page.locator("#notes").text_content()
+    page.locator("#body .card textarea").fill("Discard this draft")
+    page.keyboard.press("Escape")
+    expect(page.locator("#dialog")).not_to_be_visible()
+    expect(page.locator("#panelEdit")).to_be_visible()
+    expect(page.locator("#notes")).to_have_text(before)
+    expect(elapsed).to_have_text(paused)
+    expect(page.locator("#play")).to_have_accessible_name("Start timer")
+    page.locator("#restore").click()
+    report["cancelled_edit_preserved_run"] = True
     page.locator("#reset").click()
     expect(elapsed).to_have_text(initial)
     expect(stage).to_contain_text(re.compile(r"step\s+1\b", re.I))
