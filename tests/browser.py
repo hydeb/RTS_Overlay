@@ -21,6 +21,8 @@ from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
 
+from connected import exercise_connected
+
 
 def check(condition, detail):
     if not condition:
@@ -157,13 +159,31 @@ def exercise(page, entry, output, report):
             "name": "guide.json", "mimeType": "application/json", "buffer": raw,
         })
 
+    print("Checking team notes and resource picker", flush=True)
+    page.locator("#team").click()
+    page.get_by_label("Players on your team").select_option("4")
+    page.get_by_label("Player 4 civilization").fill("Lithuanians")
+    page.get_by_role("button", name="Suggest plan").click()
+    expect(page.get_by_label("Team notes")).to_have_value(re.compile("Lithuanians"))
+    page.get_by_label("Team notes").fill("Meet <em>here</em>")
+    page.get_by_role("button", name="Save plan").click()
+    page.reload()
+    page.locator("#team").click()
+    expect(page.get_by_label("Team notes")).to_have_value("Meet <em>here</em>")
+    expect(page.get_by_label("Player 4 civilization")).to_have_value("Lithuanians")
+    page.locator("#close").click()
+
     # Check editing, persistence, duplicate protection and timing controls.
     print("Editing and saving a local build", flush=True)
     page.locator("#new").click()
+    page.locator(".picker").get_by_role("button", name="Wood").click()
+    expect(page.locator("#body textarea")).to_have_value("@resource/Aoe2de_wood.webp@")
     page.get_by_role("button", name="Add step").click()
     page.get_by_role("button", name="Estimate times").click()
     page.get_by_role("button", name="Save build").click()
     expect(title).to_have_text("New strategy")
+    expect(page.locator("#notes svg")).to_have_count(1)
+    expect(page.locator("#notes")).to_contain_text("[wood]")
     page.locator("#auto").check()
     page.locator("#plus").click()
     expect(stage).to_contain_text("Step 2")
@@ -221,6 +241,26 @@ def exercise(page, entry, output, report):
     expect(stage).to_contain_text("Step 2")
     expect(page.locator("#notes")).to_contain_text("One to wood")
 
+    print("Checking full backup, partial merge and recovery", flush=True)
+    with page.expect_download(timeout=30000) as backup:
+        page.locator("#backup").click()
+    saved = backup.value.path().read_bytes()
+    check(json.loads(saved)[1] == exported, "Backup did not preserve the custom guide")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator("#remove").click()
+    page.locator("#backupFile").set_input_files({
+        "name": "backup.json", "mimeType": "application/json", "buffer": saved,
+    })
+    expect(page.locator("#body")).to_contain_text("1 new. 1 matching names skipped")
+    page.get_by_role("button", name="Add to library").click()
+    page.reload()
+    page.locator("#library").get_by_text(guide["name"], exact=True).click()
+    expect(page.locator("#notes")).to_contain_text(note)
+    page.locator("#plus").click()
+    page.locator("#next").click()
+    expect(page.locator("#comparison")).to_contain_text("00:24 early")
+    expect(page.locator("#notes")).to_contain_text("One to wood")
+
     # Document PiP requires transient user activation and may be denied by policy.
     print("Opening the overlay", flush=True)
     page.locator("#overlay").click()
@@ -275,6 +315,8 @@ def main():
             monitor(context, report, root)
             try:
                 exercise(context.new_page(), entry, args.output, report)
+                if platform.system() == "Linux":
+                    exercise_connected(browser, entry, root, monitor, report)
             except Exception:
                 # Surface the original failure even if a platform blocks teardown.
                 traceback.print_exc()
