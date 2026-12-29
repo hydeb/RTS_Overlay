@@ -6,6 +6,7 @@ Screenshots are review evidence. This test does not compare against a pixel base
 """
 
 import argparse
+import faulthandler
 import hashlib
 import json
 import os
@@ -94,6 +95,7 @@ def capture(page, output, report, width, height):
 
 def exercise(page, entry, output, report):
     # Legacy deep-link parameters must never start an API lookup.
+    print("Opening extracted entry", flush=True)
     page.goto(entry.as_uri() + "?gameId=aoe2&buildOrderId=rtsbuilds%7Cexample", wait_until="load")
     check(page.evaluate("navigator.onLine === false"), "Browser must report offline")
     title = page.locator("#title")
@@ -105,6 +107,7 @@ def exercise(page, entry, output, report):
         ready_observed_ms: performance.now(),
         js_heap_bytes: performance.memory?.usedJSHeapSize ?? null
     })""")
+    print("Checking layouts", flush=True)
     for width, height in [(1440, 900), (390, 844)]:
         capture(page, output, report, width, height)
     page.set_viewport_size({"width": 1280, "height": 800})
@@ -117,6 +120,7 @@ def exercise(page, entry, output, report):
     page.screenshot(path=output / "compact.png", animations="disabled")
     page.keyboard.press("Escape")
     expect(page.locator("#title")).to_be_visible()
+    print("Checking step navigation", flush=True)
     page.locator("#next").click()
     expect(stage).to_contain_text(re.compile(r"step\s+2\b", re.I))
     page.locator("#previous").click()
@@ -149,6 +153,7 @@ def exercise(page, entry, output, report):
         })
 
     # Check editing, persistence, duplicate protection and timing controls.
+    print("Editing and saving a local build", flush=True)
     page.locator("#new").click()
     page.get_by_role("button", name="Add step").click()
     page.get_by_role("button", name="Estimate times").click()
@@ -169,6 +174,7 @@ def exercise(page, entry, output, report):
     page.get_by_role("button", name="Custom", exact=True).click()
     expect(library.first).to_contain_text("New strategy")
     library.first.click()
+    print("Checking imports", flush=True)
     original = title.inner_text()
     message = page.locator("#message")
     for raw in [b'{"name":', b" " * (256 * 1024 + 1)]:
@@ -189,9 +195,11 @@ def exercise(page, entry, output, report):
     expect(title).to_have_text(guide["name"])
     expect(page.locator("#notes")).to_contain_text(note)
     expect(page.locator("#title em, #notes em")).to_have_count(0)
+    print("Checking Blob export", flush=True)
     with page.expect_download() as pending:
         report["export_requested"] = True
         page.locator("#export").click()
+    print("Reading the download", flush=True)
     exported = json.loads(pending.value.path().read_bytes())
     check(exported["name"] == guide["name"] and exported["build_order"][0]["notes"] == [note],
           "Export changed guide text")
@@ -209,6 +217,7 @@ def exercise(page, entry, output, report):
     expect(page.locator("#notes")).to_contain_text("One to wood")
 
     # Document PiP requires transient user activation and may be denied by policy.
+    print("Opening the overlay", flush=True)
     page.locator("#overlay").click()
     page.locator("#detached:visible, #restore:visible").first.wait_for(state="visible")
     if page.locator("#detached").is_visible():
@@ -218,6 +227,7 @@ def exercise(page, entry, output, report):
             return pip.querySelector('#notes').textContent.includes('One to wood')
                 && pip.querySelector('#miniTitle em') === null;
         }"""), "Detached guide content mismatch")
+        print("Closing Document PiP", flush=True)
         page.evaluate("() => window.documentPictureInPicture.window.close()")
         expect(page.locator("#notes")).to_be_visible()
     else:
@@ -231,6 +241,9 @@ def main():
     parser.add_argument("archive", type=Path)
     parser.add_argument("--output", type=Path, default=Path("browser-results"))
     args = parser.parse_args()
+    # Browser/OS operations outside locator timeouts can block indefinitely.
+    # Capture Python stacks and fail the job, never silently skip a check.
+    faulthandler.dump_traceback_later(150, exit=True)
     print(platform.system(), platform.release(), platform.machine())
     args.output.mkdir(parents=True, exist_ok=True)
     report = {"passed": False, "local_requests": [], "unexpected_requests": [],
@@ -239,6 +252,7 @@ def main():
         with TemporaryDirectory() as directory, sync_playwright() as playwright:
             root = Path(directory).resolve()
             entry = extract(args.archive, root)
+            print("Launching sandboxed browser", flush=True)
             browser = playwright.chromium.launch(
                 channel=os.environ.get("BROWSER_CHANNEL"),
                 executable_path=os.environ.get("CHROMIUM_PATH") or None,
@@ -246,13 +260,16 @@ def main():
             )
             report["channel"] = os.environ.get("BROWSER_CHANNEL","chromium")
             report["chromium"] = browser.version
+            print("Opening offline profile", flush=True)
             context = browser.new_context(offline=True, accept_downloads=True, service_workers="block")
             context.set_default_timeout(10000)
             monitor(context, report, root)
             try:
                 exercise(context.new_page(), entry, args.output, report)
             finally:
+                print("Closing context", flush=True)
                 context.close()
+                print("Closing browser", flush=True)
                 browser.close()
             check(not report["unexpected_requests"], "Unexpected network or file access")
             check(not report["errors"], "Browser or content security policy errors")
@@ -261,6 +278,7 @@ def main():
         evidence = json.dumps(report, indent=2)
         (args.output / "result.json").write_text(evidence + "\n", encoding="utf-8")
         print(evidence)
+        faulthandler.cancel_dump_traceback_later()
 
 
 if __name__ == "__main__":

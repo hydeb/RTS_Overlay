@@ -15,12 +15,13 @@ Each linked browser job used a fresh headless profile and the same extracted ZIP
 
 | Hosted runner | Browser | Window path | Navigation |
 |---|---|---|---|
-| [macOS 26 Apple Silicon](https://github.com/hydeb/RTS_Overlay/actions/runs/52442492145/job/162228721853) | Chrome 159.0.8154.59 | Document PiP | 936 ms |
+| [macOS 26 Apple Silicon](https://github.com/hydeb/RTS_Overlay/actions/runs/52442675424/job/162229355856) | Chrome 159.0.8154.59 | Document PiP | 1021 ms |
+| [macOS 15 Intel](https://github.com/hydeb/RTS_Overlay/actions/runs/52442492145/job/162228721887) | Chrome 159.0.8154.59 | Document PiP | 198 ms |
 | [Windows 11 Arm64](https://github.com/hydeb/RTS_Overlay/actions/runs/52442675424/job/162229355276) | Edge 159.0.4402.55 | Document PiP | 304 ms |
 | [Windows Server 2025 x64](https://github.com/hydeb/RTS_Overlay/actions/runs/52442675424/job/162229355851) | Chrome 159.0.8154.59 | Document PiP | 65 ms |
 | [Ubuntu 24.04 x64](https://github.com/hydeb/RTS_Overlay/actions/runs/52442675424/job/162229356018) | Chrome 158.0.8127.88 | Document PiP | 441 ms |
 
-macOS Intel testing is pending. For machine-readable samples see [the captured browser results](verification/browser-results.json).
+For machine-readable samples see [the captured browser results](verification/browser-results.json). The Intel macOS 15 pass is from a previous matrix before the Edge-only monitoring correction. The older run as a whole failed the Edge check described above. The [Intel macOS 26 job](https://github.com/hydeb/RTS_Overlay/actions/runs/52442675424/job/162229355748) produced the correct archive and then timed out in the browser test. Its status remains unverified. CI retains both Intel targets with stage logging and a 150 second browser watchdog. Review the latest PR checks before promotion.
 
 Navigation values are single CI samples. The reported JavaScript heap was bucketed to 10,000,000 bytes. This is not total process memory. Screenshots show the desktop, phone and compact views. Windows screenshot review led to a narrower control row and taller compact default. Timing and user gestures were exercised headlessly. Window stacking above a game, mouse focus, hardware DPI, sleep and long-run resource consumption still need physical validation.
 

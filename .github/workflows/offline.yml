@@ -2,9 +2,6 @@ name: Offline companion checks
 on:
   pull_request:
     branches: [master]
-  push:
-    branches: [security-hardening]
-    paths: ['offline/**', 'tools/**', 'tests/**', 'LICENSE', 'INSTALL.md', 'FORMAT.md', '.github/workflows/offline.yml']
 permissions:
   contents: read
 jobs:
@@ -40,6 +37,7 @@ jobs:
         include:
           - {os: ubuntu-24.04, channel: chrome}
           - {os: macos-26, channel: chrome}
+          - {os: macos-15-intel, channel: chrome}
           - {os: macos-26-intel, channel: chrome}
           - {os: windows-2025, channel: chrome}
           - {os: windows-11-arm, channel: msedge}
