@@ -138,6 +138,10 @@
     if (!matches.length) ui.library.append(el('p','No matching builds. Try another filter.','hint'));
   }
   ui.query.oninput = library;
+  ui.browse.onclick = () => {
+    ui.query.focus();
+    ui.query.scrollIntoView({block:'center'});
+  };
   const filters = document.querySelectorAll('[data-filter]');
   filters.forEach(b => b.onclick = () => {
     filter = b.dataset.filter;
@@ -148,7 +152,11 @@
   function displayNotes(line) {
     // Replace recognized upstream icon tags with readable labels, never URLs.
     return line.replace(/@(?:[\w-]+\/)+([\w-]+?)(?:DE)?(?:_alpha)?(?:\.webp)?@/gi,
-      (_, name) => '[' + name.replaceAll('_',' ').replace(/([a-z])([A-Z])/g,'$1 $2') + ']');
+      (_, name) => {
+        const cleaned = name.replace(/^Aoe2de_|_aoe2(?:de)?$|Icon$/gi,'').replace(/^MaleVill$/i,'Villager')
+          .replace(/^Towncenter$/i,'Town Center').replaceAll('_',' ').replace(/([a-z])([A-Z])/g,'$1 $2');
+        return '[' + cleaned + ']';
+      });
   }
   function select(g) {
     active = g;
@@ -171,6 +179,7 @@
     });
     library();
     reset();
+    if (window.matchMedia?.('(max-width:850px)').matches) ui.title.scrollIntoView({block:'start'});
   }
   function render() {
     const s = steps()[step], n = steps().length;
@@ -330,9 +339,9 @@
     if (!original && all().some(x => x.name === draft.name)) draft.name = draft.name.slice(0,152) + ' (copy)';
     let i = 0;
     const fields = el('div',undefined,'grid');
-    for (const key of ['name','civilization','map','difficulty','team','role','version','description','author','source']) {
+    for (const key of ['name','civilization','map','difficulty','team','role','version','description','author','source','video']) {
       const field = input(key === 'civilization' ? civ(draft) : draft[key]);
-      field.maxLength = {name:160,civilization:6500,description:2048,author:160,source:2048}[key] || 80;
+      field.maxLength = {name:160,civilization:6500,description:2048,author:160,source:2048,video:2048}[key] || 80;
       field.oninput = () => {
         draft[key] = key === 'civilization' && field.value.includes(',') ? field.value.split(',').map(v => v.trim()) : field.value;
       };

@@ -105,6 +105,9 @@ def exercise(page, entry, output, report):
 
     page.locator("#compact").click()
     expect(page.locator("#restore")).to_be_visible()
+    report["compact_width"] = page.locator("#panel").evaluate("e => e.clientWidth")
+    check(page.locator("#panel").evaluate("e => e.scrollWidth <= e.clientWidth + 1"),
+          "Compact panel horizontal overflow")
     page.screenshot(path=output / "compact.png", animations="disabled")
     page.keyboard.press("Escape")
     expect(page.locator("#title")).to_be_visible()
@@ -197,6 +200,23 @@ def exercise(page, entry, output, report):
     page.locator("#next").click()
     expect(stage).to_contain_text("Step 2")
     expect(page.locator("#notes")).to_contain_text("One to wood")
+
+    # Document PiP requires transient user activation and may be denied by policy.
+    page.locator("#overlay").click()
+    page.locator("#detached:visible, #restore:visible").first.wait_for(state="visible")
+    if page.locator("#detached").is_visible():
+        report["overlay"] = "Document PiP"
+        check(page.evaluate("""() => {
+            const pip = window.documentPictureInPicture.window.document;
+            return pip.querySelector('#notes').textContent.includes('One to wood')
+                && pip.querySelector('#miniTitle em') === null;
+        }"""), "Detached guide content mismatch")
+        page.evaluate("() => window.documentPictureInPicture.window.close()")
+        expect(page.locator("#notes")).to_be_visible()
+    else:
+        report["overlay"] = "compact fallback"
+        page.locator("#restore").click()
+    expect(page.locator("#play")).to_be_visible()
 
 
 def main():

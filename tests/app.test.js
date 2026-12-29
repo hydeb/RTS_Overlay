@@ -108,10 +108,10 @@ test('import, inert markup, duplicate handling, search and saved library reload'
   const storage = new Map();
   const {ui,drop} = open(storage);
   const file = new Blob([JSON.stringify({name:'Spears <em>plan</em>',build_order:[
-    {age:1,villager_count:3,resources:{wood:3,food:0,stone:0,gold:0},notes:['<em>Keep</em> @town_center/LoomDE.webp@']},
+    {age:1,villager_count:3,resources:{wood:3,food:0,stone:0,gold:0},notes:['<em>Keep</em> @town_center/LoomDE.webp@ @other/House_aoe2DE.webp@ @resource/MaleVillDE.webp@']},
   ]})]);
   await drop(file);
-  assert.equal(ui.notes.textContent,'<em>Keep</em> [Loom]');
+  assert.equal(ui.notes.textContent,'<em>Keep</em> [Loom] [House] [Villager]');
   assert.equal(ui.auto.disabled,true);
   await drop(file);
   assert.equal(ui.dialog.open,true);

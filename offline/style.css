@@ -178,3 +178,17 @@ textarea{height:auto;resize:vertical}
  .hero :is(h1,p,.eyebrow),#sequence *{color:black;text-shadow:none;max-width:none}
  li{break-inside:avoid}
 }
+#browse{display:none}
+.compact .controls{justify-content:start;gap:6px}
+.compact .move{gap:4px;margin:0 0 0 auto}
+.compact #next,.compact #previous,.compact #reset,.compact #play{padding:6px 8px;min-height:33px}
+.compact output{font-size:21px;margin:0}
+.compact .check{gap:4px;font-size:13px}
+.compact #timer{gap:5px}
+.compact #resources div{min-width:0}
+.compact #resources small{font-size:10px}
+#comparison:empty{display:none}
+#comparison{display:block;margin-top:6px}
+@media(max-width:850px){#browse{display:flex}nav button{padding:4px}nav svg{display:none}nav{gap:4px}}
+@media(max-width:420px){.brand img{display:none}nav button{font-size:12px}}
+@media(max-width:345px){.brand{font-size:15px}nav{gap:0}}

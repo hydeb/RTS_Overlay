@@ -3,7 +3,7 @@
   'use strict';
 
   const defaults = Object.freeze({
-    theme: 'Forest', accent: 'Amber', position: 'Right', width: 430, height: 360,
+    theme: 'Forest', accent: 'Amber', position: 'Right', width: 450, height: 400,
     opacity: 100, font: 18, icon: 22, speed: 1.608, timer: true, preview: true,
     dense: false, remind: 0, profile: 'Player',
   });

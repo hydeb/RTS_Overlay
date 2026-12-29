@@ -7,7 +7,7 @@
   const MAX_BYTES = 256 * 1024;
   const encoder = new TextEncoder();
   const metadata = {
-    author: 160, source: 2048, description: 2048, map: 80,
+    author: 160, source: 2048, video: 2048, description: 2048, map: 80,
     difficulty: 80, team: 80, role: 80, version: 80,
   };
 
