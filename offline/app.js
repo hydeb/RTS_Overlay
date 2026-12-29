@@ -95,25 +95,79 @@
     return value;
   }
   let prefs = read('settings',defaults,settings);
-  let custom = read('library',[], rows => list(rows,50).map(x => parse(stringify(x))), 2000000);
+  const builtins = Guides.map(g => parse(stringify(g)));
+  let lastSaved, libraryLocked = false;
+  function restoreLocal() {
+    try {
+      lastSaved = localStorage.getItem(prefix + 'library');
+      if (lastSaved === null || lastSaved === '[]') return [];
+      if (lastSaved.length > 2000000) throw Error();
+      const guides = Orders.parseLibrary(lastSaved);
+      // New starter names may collide with older personal guides. Disambiguate
+      // the bundled copy for this session and leave saved names untouched.
+      const names = new Set(guides.map(g => g.name));
+      for (const b of builtins) {
+        const base = b.name;
+        let n = 1;
+        while (names.has(b.name)) b.name = base + ' (starter ' + n++ + ')';
+        names.add(b.name);
+      }
+      return guides;
+    } catch {
+      libraryLocked = true;
+      notice('Your library could not be loaded. Changes are for this session only. Back up before closing.');
+      return [];
+    }
+  }
+  let custom = restoreLocal();
+  function commitLibrary(updated, message) {
+    const raw = stringify(updated);
+    if (updated.length > 50 || raw.length > 2000000)
+      throw Error('Library full. Back up and remove unused builds first.');
+    // Preserve session edits even in private browsing. Never overwrite an unreadable
+    // collection or another tab's observed edits. localStorage has no atomic CAS.
+    custom = updated;
+    try {
+      const key = prefix + 'library';
+      if (libraryLocked || localStorage.getItem(key) !== lastSaved) throw Error();
+      localStorage.setItem(key,raw);
+      lastSaved = raw;
+      notice(message);
+    } catch {
+      notice('Storage changed or is unavailable. Changes are for this session only. Back up before closing.');
+    }
+  }
   let stars = read('favorites',[], rows => list(rows,100).filter(x => typeof x === 'string'), 30000);
   let history = read('runs',[], rows => list(rows,100).filter(row =>
     row && typeof row.name === 'string' && typeof row.profile === 'string' &&
     Number.isFinite(row.time) && Number.isSafeInteger(row.date) && row.date > 0 &&
     row.date < 8640000000000000),100000);
-  const builtins = Guides.map(g => parse(stringify(g)));
   const clock = new Clock(prefs.speed);
   const all = () => [...builtins,...custom];
   const civ = g => [g.civilization].flat().join(', ');
   const tags = g => [civ(g),g.map,g.team,g.role,g.difficulty].filter(Boolean).join('  ·  ');
   let active = builtins[0], step = 0, times = [], filter = 'all', finished = false;
   let interval, child, lastReminder = 0;
+  const splits = new Map();
+  function timingSummary() {
+    const values = Array.from(splits.values());
+    if (!values.length) return {};
+    const total = values.reduce((sum,x) => sum + Math.abs(x),0);
+    return {samples:values.length, meanError:Math.round(total/values.length)};
+  }
+  function comparisonText(run) {
+    return Number.isInteger(run.samples) && run.samples > 0 && run.samples <= 512 &&
+      Number.isSafeInteger(run.meanError) && run.meanError >= 0
+      ? run.samples + ' manual ' + (run.samples === 1 ? 'target' : 'targets') +
+        ' · Average time off target ' + stamp(run.meanError) : '';
+  }
   const steps = () => active.build_order;
   const fav = g => stars.includes(g.name);
   function library() {
     const q = ui.query.value.trim().toLowerCase();
     const matches = all().filter(g => (filter === 'all' || (filter === 'mine' ? custom.includes(g) : fav(g))) &&
       [g.name,tags(g),g.description].join(' ').toLowerCase().includes(q));
+    ui.backup.disabled = custom.length === 0;
     ui.library.replaceChildren();
     for (const g of matches) {
       const row = el('div',undefined,'entry');
@@ -158,6 +212,20 @@
         return '[' + cleaned + ']';
       });
   }
+  const symbols = [
+    ['villagers','Villager','MaleVillDE'],['food','Food','Aoe2de_food'],
+    ['wood','Wood','Aoe2de_wood'],['gold','Gold','Aoe2de_gold'],['stone','Stone','Aoe2de_stone'],
+    ['builder','Hammer','Aoe2de_hammer'],
+  ];
+  function instruction(tag,line) {
+    const node = el(tag);
+    for (const token of line.split(/(@resource\/[A-Za-z_]+\.webp@)/g)) {
+      const known = symbols.find(([, ,name]) => token === '@resource/' + name + '.webp@');
+      if (known) node.append(icon(known[0]));
+      if (token) node.append(el('span',displayNotes(token)));
+    }
+    return node;
+  }
   function select(g) {
     active = g;
     times = steps().map(s => seconds(s.time));
@@ -185,14 +253,14 @@
     const s = steps()[step], n = steps().length;
     ui.stage.textContent = finished ? 'Practice complete' : 'Step ' + (step+1) + ' of ' + n + (s.time ? '   /   ' + s.time : '');
     ui.age.textContent = ['','Dark Age','Feudal Age','Castle Age','Imperial Age'][s.age] || '';
-    const delta = Math.floor(clock.read()) - times[step];
-    ui.comparison.textContent = !prefs.timer || times[step] === null || (!clock.read() && !finished)
-      ? '' : (finished ? 'Finish' : 'Step entry') + ' · ' + (delta === 0 ? 'On target' :
+    const delta = splits.get(step);
+    ui.comparison.textContent = !prefs.timer ? '' : finished ? comparisonText(timingSummary()) :
+      delta === undefined ? '' : 'Step entry · ' + (delta === 0 ? 'On target' :
         stamp(Math.abs(delta)) + (delta < 0 ? ' early' : ' late'));
     ui.notes.replaceChildren();
     if (finished) ui.notes.append(el('strong',active.name + '  ·  ' + stamp(clock.read())));
     else {
-      s.notes.forEach((note,i) => ui.notes.append(el(i ? 'p' : 'strong',displayNotes(note))));
+      s.notes.forEach((note,i) => ui.notes.append(instruction(i ? 'p' : 'strong',note)));
       if (!s.notes.length) ui.notes.append(el('strong','Check villager allocation.'));
     }
     ui.resources.replaceChildren();
@@ -221,6 +289,12 @@
     if (i < 0 || i >= steps().length) return;
     if (finished) reset();
     ui.auto.checked = false;
+    if (i !== step) {
+      for (const index of splits.keys()) if (index >= i) splits.delete(index);
+      const now = clock.read();
+      if (i > step && prefs.timer && times[i] !== null && now > 0)
+        splits.set(i,Math.floor(now) - times[i]);
+    }
     step = i;
     render();
   }
@@ -250,6 +324,7 @@
   }
   function reset() {
     clock.reset();
+    splits.clear();
     lastReminder = 0;
     ui.reminder.textContent = '';
     ui.auto.checked = finished = false;
@@ -261,7 +336,11 @@
   ui.minus.onclick = () => { clock.set(clock.read()-1); tick(); };
   ui.plus.onclick = () => { clock.set(clock.read()+1); tick(); };
   ui.reset.onclick = reset;
-  ui.auto.onchange = tick;
+  ui.auto.onchange = () => {
+    if (ui.auto.checked) splits.clear();
+    tick();
+    render();
+  };
   ui.previous.onclick = () => move(step-1);
   ui.next.onclick = () => {
     if (finished) return reset();
@@ -271,7 +350,7 @@
     ui.auto.checked = false;
     sync();
     render();
-    history.unshift({profile:prefs.profile,name:active.name,time:Math.floor(clock.read()),date:Date.now()});
+    history.unshift({profile:prefs.profile,name:active.name,time:Math.floor(clock.read()),date:Date.now(),...timingSummary()});
     history = history.slice(0,100);
     store('runs',history);
   };
@@ -290,27 +369,22 @@
     if (all().some(other => other !== original && other.name === g.name))
       throw Error('This name is already in use. Choose another name to keep both guides.');
     const updated = original ? custom.map(old => old === original ? g : old) : [...custom,g];
-    if (updated.length > 50 || stringify(updated).length > 2000000)
-      throw Error('Library full. Export and delete an unused custom build first.');
+    commitLibrary(updated, 'Saved locally. Back up your library before moving folders.');
     if (original && fav(original)) {
       stars = stars.map(name => name === original.name ? g.name : name);
       store('favorites',stars);
     }
-    custom = updated;
-    notice('Added to your library. Export a copy to keep it permanently.');
-    store('library',custom);
+
     ui.query.value = '';
     filters[0].click();
     select(g);
   }
   ui.remove.onclick = () => {
     if (!custom.includes(active) || !confirm('Delete this custom build from this browser?')) return;
-    custom = custom.filter(g => g !== active);
+    commitLibrary(custom.filter(g => g !== active),'Custom build removed.');
     stars = stars.filter(name => name !== active.name);
-    store('library',custom);
     store('favorites',stars);
     select(builtins[0]);
-    notice('Custom build removed.');
   };
   async function fileText(file,max) {
     if (!file || file.size > max) throw Error('Choose a single JSON file up to ' + (max/1024) + ' KiB.');
@@ -324,6 +398,36 @@
       save(g);
     } catch (error) { notice(error.message); }
   }
+  ui.backup.onclick = () => download(custom,'rts-library.json');
+  ui.backup.title = 'Save all custom builds as a single JSON file';
+  ui.restoreLibrary.onclick = () => ui.backupFile.click();
+  ui.backupFile.onchange = async () => {
+    const file = ui.backupFile.files[0];
+    ui.backupFile.value = '';
+    if (!file) return;
+    try {
+      const incoming = Orders.parseLibrary(await fileText(file,Orders.MAX_LIBRARY_BYTES));
+      const existing = new Set(all().map(g => g.name));
+      const additions = incoming.filter(g => !existing.has(g.name));
+      if (!additions.length) return notice('No new builds. All names are already in use.');
+      const updated = [...custom,...additions];
+      if (updated.length > 50 || stringify(updated).length > 2000000)
+        throw Error('These builds will not fit. No changes made.');
+      modal('Restore custom builds');
+      ui.body.append(el('p', additions.length + ' new. ' + (incoming.length - additions.length) +
+        ' matching names skipped. Your current builds will be kept.'));
+      const names = el('ul');
+      for (const g of additions) names.append(el('li',g.name));
+      const snapshot = custom;
+      ui.body.append(names,button('Add to library',() => attempt(() => {
+        if (snapshot !== custom) throw Error('Your library changed. Reopen the backup to review again.');
+        commitLibrary(updated,'Restored ' + additions.length + ' custom builds.');
+        ui.query.value = '';
+        filters[2].click();
+        ui.dialog.close();
+      }),'primary'));
+    } catch (err) { notice(err.message); }
+  };
   ui.import.onclick = () => ui.file.click();
   ui.file.onchange = () => { if (ui.file.files.length) load(ui.file.files[0]); ui.file.value = ''; };
   document.ondragover = e => e.preventDefault();
@@ -370,6 +474,19 @@
       notes.maxLength = 32800;
       notes.value = row.notes.join('\n');
       notes.oninput = () => { row.notes = notes.value.split('\n'); };
+      const picker = el('div',undefined,'actions picker');
+      for (const [key,name,tag] of symbols) {
+        const pick = button(name,() => {
+          const token = '@resource/' + tag + '.webp@';
+          if (notes.value.length - (notes.selectionEnd - notes.selectionStart) + token.length > notes.maxLength)
+            return;
+          notes.setRangeText(token,notes.selectionStart,notes.selectionEnd,'end');
+          notes.oninput();
+          notes.focus();
+        },'small');
+        pick.prepend(icon(key));
+        picker.append(pick);
+      }
       const commands = el('div',undefined,'actions');
       const add = button('Add step',() => {
         const copy = JSON.parse(stringify(row));
@@ -392,7 +509,7 @@
       });
       up.disabled = i === 0;
       commands.append(add,remove,up);
-      card.replaceChildren(options,stats,label('Instructions (one per line)',notes),commands);
+      card.replaceChildren(options,stats,label('Instructions (one per line)',notes),picker,commands);
     }
     showStep();
     const actions = el('div',undefined,'actions');
@@ -419,6 +536,66 @@
     {villager_count:3,age:1,resources:{food:3,wood:0,gold:0,stone:0},notes:[''],time:'0:00'},
   ]})),null);
   ui.edit.onclick = () => editor(active,custom.includes(active) ? active : null);
+  function menu(values,selected) {
+    const select = el('select');
+    for (const value of values) {
+      const option = el('option',value);
+      option.value = value;
+      select.append(option);
+    }
+    select.value = selected;
+    return select;
+  }
+  function validateTeam(plan) {
+    const slots = list(plan.slots,4);
+    TeamPlan.suggest(slots);
+    if (slots.some(p => p.civilization.length > 80) ||
+        typeof plan.notes !== 'string' || plan.notes.length > 2048) throw Error('Check the team notes.');
+    return plan;
+  }
+  let plan = read('team',null,validateTeam,16000);
+  ui.team.onclick = () => {
+    modal('Team practice');
+    const defaults = ['Britons','Franks','Ethiopians','Magyars'];
+    const size = menu([2,3,4],plan?.slots.length || 2);
+    const roster = el('div',undefined,'grid roster');
+    const options = el('datalist');
+    options.id = 'civilizations';
+    for (const name of TeamPlan.civilizations) options.append(el('option',name));
+    const players = defaults.map((name,i) => {
+      const saved = plan?.slots[i];
+      const pick = input(saved?.civilization ?? name);
+      pick.maxLength = 80;
+      pick.setAttribute('list',options.id);
+      const role = menu(['Flank','Pocket'],saved?.role || (i % 2 ? 'Pocket' : 'Flank'));
+      return {pick,role};
+    });
+    function draw() {
+      roster.replaceChildren();
+      players.slice(0,Number(size.value)).forEach(({pick,role},i) =>
+        roster.append(label('Player ' + (i+1) + ' civilization',pick),label('Player ' + (i+1) + ' role',role)));
+    }
+    size.onchange = draw;
+    draw();
+    const notes = el('textarea');
+    notes.rows = 7;
+    notes.maxLength = 2048;
+    const slots = () => players.slice(0,Number(size.value)).map(({pick,role}) =>
+      ({civilization:pick.value.trim(),role:role.value}));
+    function suggest() { notes.value = TeamPlan.suggest(slots()).join('\n\n'); }
+    if (plan) notes.value = plan.notes;
+    else suggest();
+    const actions = el('div',undefined,'actions');
+    actions.append(button('Save plan',() => attempt(() => {
+      plan = validateTeam({slots:slots(),notes:notes.value});
+      notice('Team plan saved locally.');
+      store('team',plan);
+      ui.dialog.close();
+    }),'primary'),button('Suggest plan',suggest));
+    ui.body.append(label('Players on your team',size),options,roster,
+      label('Team notes',notes),actions,el('p',
+        'Choose a civilization or type your own. Suggest plan replaces the notes with practice ideas. Save one plan in this browser.','hint'));
+  };
   ui.history.onclick = () => {
     modal(prefs.profile + ' · Practice');
     const runs = history.filter(row => row.profile === prefs.profile);
@@ -426,6 +603,8 @@
     for (const run of runs) {
       const row = el('div',undefined,'run');
       row.append(el('strong',run.name),el('span',new Date(run.date).toLocaleDateString()),el('time',stamp(run.time)));
+      const summary = comparisonText(run);
+      if (summary) row.append(el('small',summary));
       ui.body.append(row);
     }
     if (runs.length) ui.body.append(button('Clear profile history',() => {
@@ -499,7 +678,12 @@
     };
     const actions = el('div',undefined,'actions');
     actions.append(button('Apply',() => attempt(() => {
-      prefs = settings(draft);
+      const next = settings(draft);
+      if (prefs.remind !== next.remind) {
+        lastReminder = Math.floor(clock.read());
+        ui.reminder.textContent = '';
+      }
+      prefs = next;
       store('settings',prefs);
       apply();
       ui.dialog.close();

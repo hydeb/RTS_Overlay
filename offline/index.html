@@ -17,7 +17,7 @@
 <header>
   <div class="brand"><img src="crest.svg" alt="" width="36" height="40"> RTS Overlay</div>
   <span class="edition">AGE OF EMPIRES II</span>
-  <nav><button id="browse">Builds</button><button id="history" data-icon="clock">Practice</button><button id="settings" data-icon="settings">Settings</button></nav>
+  <nav><button id="browse">Builds</button><button id="team" data-icon="villagers">Team</button><button id="history" data-icon="clock">Practice</button><button id="settings" data-icon="settings">Settings</button></nav>
 </header>
 <div id="message" role="status"></div>
 <div id="layout">
@@ -26,6 +26,11 @@
   <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="Search builds or civs" aria-label="Search builds or civilizations" maxlength="100"></label>
   <div class="filters"><button data-filter="all" aria-pressed="true">All</button><button data-filter="stars" aria-pressed="false">Favorites</button><button data-filter="mine" aria-pressed="false">Custom</button></div>
   <div id="library"></div>
+  <div class="fileActions">
+    <button id="backup" data-icon="download">Back up</button>
+    <button id="restoreLibrary" data-icon="book">Restore</button>
+  </div>
+  <input id="backupFile" type="file" accept=".json,application/json" hidden>
   <button id="import" data-icon="upload">Import build order</button>
   <input type="file" id="file" accept=".json,application/json" hidden>
   <p class="hint">Drop an RTS Overlay JSON file here.</p>

@@ -74,7 +74,7 @@ function open(storage = new Map()) {
 test('initial guide, movement, completion, profile history, compact and reset', async () => {
   const {ui,document} = open();
   assert.equal(ui.title.textContent,'Scout Rush');
-  assert.equal(ui.library.children.length,6);
+  assert.equal(ui.library.children.length,8);
   ui.next.click();
   assert.match(ui.stage.textContent,/Step 2 of/);
   ui.previous.click();
@@ -115,7 +115,7 @@ test('import, inert markup, duplicate handling, search and saved library reload'
   assert.equal(ui.auto.disabled,true);
   await drop(file);
   assert.equal(ui.dialog.open,true);
-  assert.equal(ui.library.children.length,7);
+  assert.equal(ui.library.children.length,9);
   const reloaded = open(storage);
   reloaded.filters[2].click();
   assert.equal(reloaded.ui.library.children.length,1);
@@ -138,4 +138,90 @@ test('corrupt or unavailable storage leaves starter builds and editor usable', (
     ui.body.find('button','Apply').click();
     assert.equal(ui.dialog.open,false);
   }
+});
+test('a malformed library survives subsequent session-only saves', () => {
+  const storage = new Map([['rts.offline.v1.library','{']]);
+  const {ui} = open(storage);
+  ui.new.click();
+  ui.body.find('button','Save build').click();
+  assert.equal(storage.get('rts.offline.v1.library'),'{');
+  assert.equal(ui.title.textContent,'New strategy');
+  assert.match(ui.message.textContent,/session only/i);
+});
+test('an edit from a stale tab never overwrites a newer saved collection', () => {
+  const storage = new Map();
+  const tab = open(storage);
+  storage.set('rts.offline.v1.library','[]');
+  tab.ui.new.click();
+  tab.ui.body.find('button','Save build').click();
+  assert.equal(storage.get('rts.offline.v1.library'),'[]');
+  assert.match(tab.ui.message.textContent,/session only/i);
+});
+test('manual entry comparison remains fixed as the timer advances and settings change', () => {
+  const {ui} = open();
+  ui.plus.click();
+  ui.next.click();
+  const atEntry = ui.comparison.textContent;
+  assert.match(atEntry,/01:14 early/);
+  ui.plus.click();
+  ui.settings.click();
+  ui.body.find('button','Apply').click();
+  assert.equal(ui.comparison.textContent,atEntry);
+});
+test('library restore is validated, previewed, merged without replacement and persistent', async () => {
+  const storage = new Map();
+  const {ui} = open(storage);
+  const restore = async rows => {
+    ui.backupFile.files = [new Blob([JSON.stringify(rows)])];
+    await ui.backupFile.onchange();
+  };
+  const g = {name:'A',build_order:[{age:1,villager_count:3,resources:{wood:3,food:0,stone:0,gold:0},notes:['One']}]};
+  await restore([g,{name:'Invalid'}]);
+  assert.equal(storage.size,0);
+  await restore([g,{...g,name:'Scout Rush'}]);
+  assert.match(ui.body.textContent,/1 matching names skipped/);
+  assert.equal(storage.size,0);
+  ui.body.find('button','Add to library').click();
+  await restore([{...g,author:'different'},{...g,name:'B'}]);
+  ui.body.find('button','Add to library').click();
+  const rows = JSON.parse(storage.get('rts.offline.v1.library'));
+  assert.equal(rows[0].author,'');
+  assert.equal(rows.length,2);
+  assert.equal(ui.backup.disabled,false);
+});
+test('a new starter name cannot hide or replace a saved custom build', () => {
+  const key = 'rts.offline.v1.library';
+  const saved = JSON.stringify([{name:'Relic Escort',build_order:[
+    {age:1,villager_count:3,resources:{wood:3,food:0,stone:0,gold:0},notes:['Existing']},
+  ]}]);
+  const storage = new Map([[key,saved]]);
+  const {ui,filters} = open(storage);
+  filters[2].click();
+  ui.library.children[0].firstChild.click();
+  assert.equal(ui.notes.textContent,'Existing');
+  assert.equal(storage.get(key),saved);
+});
+test('history averages manual entries only, drops retraced steps and resets on auto-step', () => {
+  const storage = new Map();
+  const {ui} = open(storage);
+  ui.plus.click();
+  ui.next.click();
+  ui.next.click();
+  ui.previous.click();
+  ui.sequence.children.at(-1).firstChild.click();
+  ui.next.click();
+  assert.match(ui.comparison.textContent,/1 manual target · Average/);
+  const entry = JSON.parse(storage.get('rts.offline.v1.runs'))[0];
+  assert.equal(entry.samples,1);
+  assert.ok(entry.meanError > 1);
+  ui.reset.click();
+  ui.plus.click();
+  ui.next.click();
+  ui.auto.checked = true;
+  ui.auto.onchange();
+  assert.equal(ui.comparison.textContent,'');
+  ui.reset.click();
+  ui.sequence.children.at(-1).firstChild.click();
+  ui.next.click();
+  assert.equal(ui.comparison.textContent,'');
 });
