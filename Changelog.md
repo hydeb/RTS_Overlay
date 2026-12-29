@@ -1,7 +1,10 @@
-# Unreleased · Offline AoE2 review build · 2026-12-28
+# Unreleased · Offline AoE2 review build · 2026-12-29
 
 * Isolate AoE2 practice from legacy multi-game HTML, API imports, native hooks and release binaries.
-* Add bounded file validation, local editing, manual and timed progression, six practice guides, settings and local history.
+* Add bounded file validation, local editing, manual and timed progression, eight practice guides, settings and local history.
+* Protect unreadable libraries and detect previously saved edits from another tab. Review and merge full-library backups.
+* Preserve manual entry comparisons across settings changes. Show mean time off target at completion.
+* Add a resource symbol picker and editable team suggestions for two to four players.
 * Package source with GPL text, checksums and SPDX inventory. Add policy and browser checks.
 * Compatibility changes and release blockers are recorded in DEVELOPMENT_STATUS.md.
 

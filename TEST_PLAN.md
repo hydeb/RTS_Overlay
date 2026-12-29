@@ -15,7 +15,7 @@ cmp first.zip dist/RTS-Overlay-Offline.zip
 (cd dist && sha256sum -c RTS-Overlay-Offline.zip.sha256)
 ```
 
-On macOS use `shasum -a 256 -c`. On Windows compare `Get-FileHash` with the receipt and compare both builds. The package writes a ZIP of 11 text payloads plus SHA256SUMS and SBOM.spdx.json. It normalizes CRLF, orders paths, pins file mode and timestamps and stores entries without compression. SPDX 2.3 includes file hashes and a fixed source epoch. Extract into an empty directory and verify the internal manifest there. Require the same digest from another reviewed build. No signature or independent attestation accompanies this preview.
+On macOS use `shasum -a 256 -c`. On Windows compare `Get-FileHash` with the receipt and compare both builds. The candidate test compares a fresh in-memory build with the SHA-256 in DEVELOPMENT_STATUS.md and checks the digests in verification/browser-results.json. On a payload change rebuild first, update that digest and remove stale evidence before recapture. A missing platform result remains a promotion blocker. The package writes a ZIP of 11 text payloads plus SHA256SUMS and SBOM.spdx.json. It normalizes CRLF, orders paths, pins file mode and timestamps and stores entries without compression. SPDX 2.3 includes file hashes and a fixed source epoch. Extract into an empty directory and verify the internal manifest there. Require the same digest from another reviewed build. No signature or independent attestation accompanies this preview.
 
 Optional interchange regression from a separate local copy of [RTS Builds at 59f4434](https://github.com/CraftySalamander/rtsbuilds/tree/59f443475d6639709a0711602276b4aea47ccf60/docs/api/builds/aoe2) uses `node tools/check_corpus.js /path/to/rtsbuilds/docs/api/builds/aoe2`. Do not run community code. Check field preservation, times in seconds, resource counts and normalized JSON equality. Keep community content outside the distribution.
 
@@ -31,7 +31,26 @@ python -m pip check
 BROWSER_CHANNEL=chrome python tests/browser.py dist/RTS-Overlay-Offline.zip
 ```
 
-Use `BROWSER_CHANNEL=msedge` for Edge, or set only `CHROMIUM_PATH` to a trusted system binary. The macOS 26 Intel job sets HEADED=1 to exercise the download in a normal browser window. Other jobs are headless. The same assertions and sandbox apply. Never disable the browser sandbox. Review browser-results/result.json and the 1440, 390 and compact screenshots. Verify the ZIP hash, zero unexpected requests and no page errors, opening with a deep link, timing, manual progression, local saves, settings, import/export, inert markup and duplicate handling. Separate a compact fallback result from actual Document PiP. Screenshots support human review and geometry assertions. There is no approved pixel baseline. The browser context is offline during this exercise. The monitor records page requests and WebSockets. After an Edge export it counts browser-owned edge://downloads-hub, edge://fileicon and edge://resources separately. It does not exempt HTTP or HTTPS. It cannot attest to OS traffic, browser background services or extensions.
+Use `BROWSER_CHANNEL=msedge` for Edge, or set only `CHROMIUM_PATH` to a trusted system binary. All Chromium jobs run headless. Intel macOS 26 repeats the same checks in a visible window with `HEADED=1`. Both modes preserve the browser sandbox, use fresh profiles and enforce a 150-second watchdog. A hang or failed assertion fails the test. Review result.json and the 1440, 390 and compact screenshots. Geometry checks catch horizontal overflow. There is no approved pixel baseline.
+
+Verify the ZIP hash, zero unexpected requests and no browser errors. Exercise deep links, timing, manual progression, team notes, a resource symbol, saved settings, history, malformed files and inert markup. Compare an actual single-guide download to its matching record in a bulk download. Delete the synthetic guide, preview the backup, merge it, reload and confirm the content and timing target. Distinguish a compact fallback from a real Document PiP round trip.
+
+The first Chromium context emulates offline operation. Its monitor records page requests and WebSockets. After an Edge export it counts browser-owned edge://downloads-hub, edge://fileicon and edge://resources separately. It does not exempt HTTP or HTTPS. The second Linux context reports online, blocks service workers, rejects non-package requests and sockets, denies storage, exercises invalid UTF-8 and reloads offline. It checks focused shortcuts, reduced motion and a 300 × 230 panel at 2× pixel density. CDP samples the renderer over two seconds running and two seconds paused. None of this measures whole-system traffic, extensions or sustained in-game performance.
+
+### Intel macOS 26 hosted image
+
+See [runner-images issue 14751](https://github.com/actions/runner-images/issues/14751). On GitHub-hosted Intel macOS 26 only, tests/intel_icons.py compiles a temporary AppKit probe and requests the JSON file icon. If the probe times out and launchd reports a crash loop, the test loads a private temporary copy of the OS user-agent definition with Metal diagnostics set to nslog for that service. It verifies two fresh icon requests before Chrome starts. No system files, browser flags, login environment or application files are changed. A clean preflight takes no recovery action. Never run this recovery on personal or persistent machines.
+
+For independent reproduction on a physical Intel Mac, use the same wheel setup and the two commands below. Check timer start and pause, both downloaded files and clean exit. Repeat on macOS 15 Intel or macOS 26 arm64 as a control. If a failure occurs before the application loads, record the browser and OS versions and the failing stage.
+
+```sh
+HEADED=0 BROWSER_CHANNEL=chrome python -u tests/browser.py dist/RTS-Overlay-Offline.zip --output browser-results/headless
+HEADED=1 BROWSER_CHANNEL=chrome python -u tests/browser.py dist/RTS-Overlay-Offline.zip --output browser-results/visible
+```
+
+### Firefox smoke test
+
+With the browser-test environment above and Firefox and geckodriver already installed on a disposable Ubuntu worker, run `python tests/firefox.py dist/RTS-Overlay-Offline.zip`. The W3C WebDriver session uses a temporary profile on an ephemeral loopback port with no privileged browser UI access. Inspect firefox.json and firefox-compact.png. This smoke test covers the local entry, timer, navigation, compact view, editor, persistence and Resource Timing on reload. It does not emulate a disconnected network or establish full parity with the Chromium suite.
 
 ## Supply chain and CI
 

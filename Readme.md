@@ -4,12 +4,12 @@ A local browser guide for practicing build orders in Age of Empires II: Definiti
 
 **Review build on security-hardening.** Start with [installation and controls](INSTALL.md) and [verification status](DEVELOPMENT_STATUS.md). From a reviewed checkout open `offline/index.html`, or extract the purpose-built offline ZIP and open its `index.html`. No game access, network connection, admin privileges or native installer required.
 
-- Six original practice guides from 1v1 to 4v4, with pocket and flank examples
-- Editor, raw JSON review, favorites, print view and [AoE2 file exchange](FORMAT.md)
+- Eight original practice guides from 1v1 to 4v4, with editable team advice for two to four players
+- Resource symbol picker, editor, raw JSON review, favorites, print view and [AoE2 file exchange](FORMAT.md)
 - Manual controls, adjustable practice clock, age and worker targets, visual reminders, timing comparison and local completion log
 - Compact and expanded layouts, configurable appearance and optional Document Picture-in-Picture
 
-Back up custom builds with Export. Local storage may be temporary. Keep game focus limitations in mind. Check event rules before competitive use.
+Use Back up and Restore to transfer custom guides together, or Export to share one. Local storage may be temporary. Keep game focus limitations in mind. Check event rules before competitive use.
 
 ## Build and verify
 

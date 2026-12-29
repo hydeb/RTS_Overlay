@@ -107,3 +107,19 @@ class PackageTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CandidateTests(unittest.TestCase):
+    def test_documented_candidate_matches_current_payload_and_captured_evidence(self):
+        root = Path(__file__).resolve().parents[1]
+        payload = packager.archive(packager.sources(root))
+        sha = hashlib.sha256(payload).hexdigest()
+        status = (root / "DEVELOPMENT_STATUS.md").read_text(encoding="utf-8")
+        self.assertIn("SHA-256 `" + sha + "`", status,
+                      "Rebuild and update the review digest after a payload change")
+        reports = json.loads((root / "verification/browser-results.json").read_text(encoding="utf-8"))
+        for report in reports:
+            self.assertEqual(report["sha256"], sha, "Remove obsolete browser evidence before recapture")
+            self.assertTrue(report["passed"])
+            self.assertEqual(report.get("unexpected_requests", []), [])
+            self.assertEqual(report.get("errors", []), [])

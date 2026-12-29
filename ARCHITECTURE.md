@@ -18,3 +18,9 @@ Local file → bounded UTF-8 JSON → Orders.parse → known fields → text nod
 ## Decision 002 · Window model
 
 Use a normal tab, compact mode and progressive Document Picture-in-Picture. A separate window may be moved to a second display. Browser windows cannot guarantee click-through, global hotkeys, transparent desktop compositing or stacking above exclusive fullscreen. A PWA adds origin, deployment and stale cache concerns without solving those limits. Reconsider Tauri with system WebView only after verified usability problems. Require signed Windows and notarized macOS packages, no shell, hooks, automatic updates or arbitrary IPC. Do not inherit Python packaging or ship an embedded browser for this scope.
+
+## Decision 003 · Portable local library
+
+Use an array of the same normalized orders used for individual downloads. Check total bytes before decoding, frame each object in the original input and run the single-guide parser so duplicate keys stay detectable. Reject invalid collections before preview. Require confirmation to merge new names. Keep history, favorites, team notes and preferences out of the backup. This preserves interoperability without an archive extractor or filesystem permission.
+
+Keep the last validated raw storage value for a best-effort conflict check. When a stored collection is unreadable or differs from that value, retain session changes and warn the user to export. Browser local storage offers no atomic compare-and-set. Edits in two simultaneous writers can still race.
