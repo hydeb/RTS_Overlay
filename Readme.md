@@ -1,6 +1,6 @@
 # RTS Overlay for Age of Empires II · v0.2 preview
 
-**Development branch only.** The [pending beta](https://github.com/hydeb/RTS_Overlay/pull/1) is separate. Screenshots below show the earlier beta interface.
+**Development branch only.** The [pending beta](https://github.com/hydeb/RTS_Overlay/pull/1) is separate. The guide and editing screenshots show the earlier beta. The team and command screenshots show this preview.
 
 Practice a build order alongside **Age of Empires II: Definitive Edition**. Follow the next villager assignment, compare your pace with the target time, and edit the plan mid-match without restarting the clock.
 
@@ -33,6 +33,10 @@ Open **Team**. In a 2v2, try P1 as a human flank bringing archers and P3 as an A
 - **AI commands** opens a searchable list of 31 numeric requests. Choose a planned request or filter by category. Pin a reminder, then type the number into the intended ally's in-game chat yourself. The AI can ignore requests. Check the selected recipients and any flare instructions.
 - **Export team JSON** shares the current draft, including names and notes. Send the file to teammates yourself. They can review it under **Team → Import team JSON** and select **Use imported plan**. This replaces one local plan and preserves the active build and clock. Send a new snapshot after changes. There is no server or live sync.
 - In Compact or a floating panel, use **AI** or **Team**. Open **Edit plan** from the briefing to make changes. **Suggest plan** replaces the draft notes with ideas based on roles and civilizations.
+
+| Team planning | AI command center |
+| --- | --- |
+| ![Team plan with a human archer flank and AI cavalry pocket](verification/screenshots/team-planner.png) | ![Army requests with shortcuts for P3 and enemy P6](verification/screenshots/ai-commands.png) |
 
 Command numbers were checked against the [DE community list](https://steamcommunity.com/sharedfiles/filedetails/?id=1912881515) and [numeric catalog](https://mja1337.github.io/aoe2taunts/). No game audio or artwork is included. Test the requests in a private skirmish before relying on them.
 

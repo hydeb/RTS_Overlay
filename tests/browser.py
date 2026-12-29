@@ -376,6 +376,20 @@ def exercise(page, entry, output, report):
         }"""), "PiP edit reset a running guide")
         page.wait_for_function("() => !document.body.inert && !!document.getElementById('dialog')")
         report["live_pip_edit"] = True
+        print("Checking the briefing and AI pin inside Document PiP", flush=True)
+        check(page.evaluate("""() => {
+            const pip = window.documentPictureInPicture.window.document;
+            const get = id => pip.getElementById(id);
+            get('panelTeam').click();
+            const call = get('body').querySelector('textarea').value;
+            get('body').querySelector('button.primary').click();
+            get('body').querySelector('.calls button').click();
+            get('body').querySelector('.commandRow button').click();
+            return call.includes('North crossing') && get('pinText').textContent.includes('73')
+                && get('play').title === 'Pause timer' && get('stage').textContent.startsWith('Step 2 of');
+        }"""), "Floating team briefing or pin changed the running guide")
+        page.wait_for_function("() => !document.body.inert && !!document.getElementById('dialog')")
+        report["live_pip_team"] = True
         print("Closing Document PiP", flush=True)
         page.evaluate("() => window.documentPictureInPicture.window.close()")
         expect(page.locator("#notes")).to_be_visible()

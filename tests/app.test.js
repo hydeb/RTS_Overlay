@@ -25,6 +25,7 @@ class Element {
   }
   set textContent(v) { this.text = String(v); this.children = []; }
   get textContent() { return this.text + this.children.map(x => x.textContent).join(''); }
+  contains(node) { return node === this || this.children.some(x => x.contains(node)); }
   get firstChild() { return this.children[0]; }
   setAttribute(k,v) { this.attributes[k] = String(v); }
   append(...items) { items.forEach(x => { x.parentNode = this; this.children.push(x); }); }
@@ -390,4 +391,40 @@ test('running guide survives team edits, manual pin, briefing and a change of al
   assert.equal(ui.elapsed.textContent,'00:06');
   assert.match(ui.stage.textContent,/Step 2/);
   assert.equal(open(storage).ui.rallyText.textContent,'West');
+});
+test('review is explicit, stale reads cannot replace another draft and invalid UTF-8 fails closed', async () => {
+  const storage = new Map();
+  const {ui} = open(storage);
+  ui.team.click();
+  teamField(ui,'Rally point').value = 'Hill';
+  ui.body.find('button','Save plan').click();
+  const key = 'rts.offline.v02.team';
+  const saved = storage.get(key);
+  const other = JSON.stringify({...JSON.parse(saved),rally:'River'});
+  ui.team.click();
+  const file = teamField(ui,'Import team JSON (16 KiB)');
+  function upload(arrayBuffer) {
+    file.files = [{size:other.length,arrayBuffer}];
+    return file.onchange();
+  }
+  let resolve;
+  const pending = upload(() => new Promise(r => { resolve = r; }));
+  await upload(async () => new TextEncoder().encode(other));
+  resolve(new TextEncoder().encode(saved));
+  await pending;
+  assert.match(ui.body.textContent,/River/);
+  assert.equal(storage.get(key),saved);
+  ui.body.find('button','Cancel import').click();
+  assert.doesNotMatch(ui.body.textContent,/River/);
+  await upload(async () => Uint8Array.of(255));
+  assert.ok(ui.error.textContent);
+  assert.equal(storage.get(key),saved);
+  const late = upload(() => new Promise(r => { resolve = r; }));
+  ui.close.click();
+  ui.team.click();
+  resolve(new TextEncoder().encode(other));
+  await late;
+  assert.doesNotMatch(ui.body.textContent,/River/);
+  assert.equal(teamField(ui,'Rally point').value,'Hill');
+  assert.equal(storage.get(key),saved);
 });

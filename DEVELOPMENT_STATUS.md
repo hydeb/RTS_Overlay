@@ -6,6 +6,12 @@ The v0.2-team-planning branch starts at af31c6f on PR #1. Keep this branch in dr
 
 RTS-Overlay-Offline.zip SHA-256 `33feedb8a230e8ae3b63dfcd4fbee2e196bc8382b210525848719bed7e6a9b57`. See [preview acceptance](TEST_PLAN.md#v02-preview-acceptance). Verify CI for this exact payload and check a real Steam skirmish, Safari on the M2 and cross-browser plan exchange. The earlier measurements below apply only to the beta.
 
+### Preview verification
+
+- [Nine browser reports](verification/browser-results.json) from the [first preview run](https://github.com/hydeb/RTS_Overlay/actions/runs/52628477483) match the ZIP above. Team file review, import, pinning and Compact passed in Chrome on Intel macOS 15.8.3 and 26.7.3, Windows Server 2025 and Ubuntu, plus Edge on Windows 11 ARM. The new screenshots in the README come from that Windows Server Chrome job. Firefox on Ubuntu ran its existing smoke test only.
+- Safari 27.2 on both Intel Macs passed Compact plan save, command search and pinning with the timer paused. The driver used loopback. Local launch and storage recovery used separate instrumented copies. Apple Silicon 15.8, 26 and 27 remained unverified at capture. Do not infer a pass from runner labels or Intel results.
+- Local checks passed with Node 24.24.0 (42 tests), Python 3.12.16 (17 checks), 41 round-tripped community builds and repeatable package bytes. The follow-up tests cover superseded reads, malformed UTF-8 and live PiP team controls. See the latest PR checks for the extended suite.
+
 ## Historical v0.1.0-beta candidate
  [PR #1](https://github.com/hydeb/RTS_Overlay/pull/1) targets this fork's master branch. Check [the latest run](https://github.com/hydeb/RTS_Overlay/pull/1/checks) and the [physical acceptance checklist](TEST_PLAN.md#physical-acceptance-still-required) before merging or publishing. The offline ZIP is the only release target. See [release notes](RELEASE_NOTES.md).
 
