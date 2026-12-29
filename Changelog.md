@@ -1,6 +1,7 @@
-# Unreleased · Offline AoE2 review build · 2026-12-29
+# Unreleased · v0.1.0-beta candidate · 2026-12-29
 
 * Isolate AoE2 practice from legacy multi-game HTML, API imports, native hooks and release binaries.
+* Keep timer state, current instructions and manual timings when editing in the guide, Compact or floating panel.
 * Add bounded file validation, local editing, manual and timed progression, eight practice guides, settings and local history.
 * Protect unreadable libraries and detect previously saved edits from another tab. Review and merge full-library backups.
 * Preserve manual entry comparisons across settings changes. Show mean time off target at completion.

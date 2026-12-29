@@ -1,12 +1,23 @@
 # Engineering handoff · 2026-12-29
 
-**Review build on security-hardening.** Use only the extracted offline guide. Keep [PR #1](https://github.com/hydeb/RTS_Overlay/pull/1) in draft through physical acceptance. No changes to master, upstream, permissions or release channels.
+**v0.1.0-beta candidate.** [PR #1](https://github.com/hydeb/RTS_Overlay/pull/1) targets this fork's master branch. Check [the latest run](https://github.com/hydeb/RTS_Overlay/pull/1/checks) and the [physical acceptance checklist](TEST_PLAN.md#physical-acceptance-still-required) before merging or publishing. The offline ZIP is the only release target. See [release notes](RELEASE_NOTES.md).
 
 ## Live editing candidate
 
 - RTS-Overlay-Offline.zip contains 140,582 bytes. SHA-256 `c8550d0f01e1cdea1dd67324ef79aa36919d9059f2153d389ea3eef6c7e3f6e2`. Optional Mac diagnostic SHA-256 `528466e5cd5b3ce664ded5263561babf9e8ab9e0938e68daaa62650d8f401177`. Local repeat builds matched and internal checksums passed.
 - Edit now opens on the current step and preserves the running or paused clock, progress and manual arrivals. Use [the in-match test](TEST_PLAN.md#in-match-edits) with the new ZIP. New and imported builds still start fresh. Switching folders may isolate storage, so export existing custom builds first.
-- Local regression tests cover starter copies, custom updates, edits before and at the current step, timing, Auto-step conflicts, cancellation and JSON review. See [current checks](https://github.com/hydeb/RTS_Overlay/pull/1/checks) for actual browser results. Recapture evidence for the new digest before promotion. Physical M2 and Windows game focus remain open.
+- The [live-edit payload](https://github.com/hydeb/RTS_Overlay/commit/d2dd10c77f9321ce028993e97ba8daaa70de3ac0) passed 37 Node tests and 17 Python checks. All 41 pinned AoE2 builds (436 steps) round-tripped individually and as a library. The later [browser regression test](https://github.com/hydeb/RTS_Overlay/commit/78a40801615bddb481a34799002a7dd1ff0d0955) adds screenshot capture and checks that cancelling a draft preserves the paused run. The payload and its digest are unchanged.
+- [Retained browser measurements](verification/browser-results.json) cover only the tested ZIP above. The reports omit repetitive local request names. Each entry identifies the source job, artifact and JSON filename. The guide screenshot comes from the macOS 26 arm64 job. The Compact panel and editor come from Ubuntu. Captures use a starter guide before synthetic import.
+
+| Tested environment | Result on this archive |
+| --- | --- |
+| [macOS 15.8.3 arm64](https://github.com/hydeb/RTS_Overlay/actions/runs/52583524982/job/162784744081) | Chrome at 1× and 2×, system WebKit and Safari 27.2 passed. |
+| [macOS 26.7.3 arm64](https://github.com/hydeb/RTS_Overlay/actions/runs/52583524982/job/162706330314) | Chrome at 1× and 2×, system WebKit and Safari 27.2 passed. |
+| [macOS 26.7.3 Intel](https://github.com/hydeb/RTS_Overlay/actions/runs/52583524982/job/162706330335) | Hosted icon preflight, both Chrome modes and Safari passed. |
+| [Windows Server 2025 x64](https://github.com/hydeb/RTS_Overlay/actions/runs/52583524982/job/162706330096) and [Windows 11 Arm64](https://github.com/hydeb/RTS_Overlay/actions/runs/52583524982/job/162706330171) | Chrome and Edge respectively passed the offline suite and running panel edit. |
+| [Ubuntu 24.04 x64](https://github.com/hydeb/RTS_Overlay/actions/runs/52606577182/job/162785722972) | Chrome passed cancel, live floating edit and restricted storage. Firefox passed Compact editing and reload. |
+
+Safari used Compact. On these runners the driver did not reach the local markup. macOS opened instrumented local HTML copies for startup and file recovery. The driver exercised the original files via loopback, including a paused edit. Physical game focus, file dialogs, sustained resource use and monitor changes need separate checks. Confirm macOS 27 arm64 and 15 Intel from live CI. Never count an unassigned runner as a pass.
 
 ## Prior candidate evidence only
 
@@ -17,7 +28,7 @@ The following results predate live editing. The [previous evidence file](https:/
 - [Source and package CI](https://github.com/hydeb/RTS_Overlay/actions/runs/52528857211/job/162516797924) checked JavaScript syntax, 33 Node tests, ten Python checks, reproducibility, archive integrity and the two hash-pinned test dependencies. OSV returned no matches for Playwright 1.65.2 or greenlet 3.5.6. The added eleventh Python check rejects a stale review digest or browser evidence for a different ZIP. Runtime third-party package count is zero.
 - The pinned [RTS Builds](https://github.com/CraftySalamander/rtsbuilds/tree/59f443475d6639709a0711602276b4aea47ccf60/docs/api/builds/aoe2) sample of 41 orders and 436 steps passed individual and combined-library round trips. The checker compared metadata, notes, allocations, villager counts, age and time in seconds. No community guides are distributed.
 
-## Apple Silicon and native Safari follow-up
+### Earlier Apple Silicon and Safari investigation
 
 [Attempt 2 on ed1d422](https://github.com/hydeb/RTS_Overlay/actions/runs/52539324559/attempts/2) ended without assigned runners on macOS 15.8, 26 and 27 arm64 and 15 Intel. The same release ZIP passed Chrome on [15.8.3 Intel](https://github.com/hydeb/RTS_Overlay/actions/runs/52538840230/job/162551045607) and [26.7.3 Intel](https://github.com/hydeb/RTS_Overlay/actions/runs/52539324559/job/162552710570). The [Ubuntu diagnostic](https://github.com/hydeb/RTS_Overlay/actions/runs/52539324559/job/162552710541) verified the optional kit with SHA-256 `21f3c21ea492a4711f4f2a76b283cfdd0b2c659fd7f4e032956821990eebe8b5`.
 
@@ -27,7 +38,7 @@ The following results predate live editing. The [previous evidence file](https:/
 
 CI now requests actual Safari on each assigned Mac and checks local backup recovery in Safari, Firefox and Chrome. It reports the browser, OS, architecture, package digests, storage and window behavior. No change to the standard ZIP or diagnostic kit. Inspect [PR checks](https://github.com/hydeb/RTS_Overlay/pull/1/checks) for the latest Safari result before promotion. Follow the [physical M2 procedure](TEST_PLAN.md#installed-safari) for game focus and file dialogs. A Firefox or WKWebView pass cannot certify Safari.
 
-## Platform evidence
+### Earlier platform evidence
 
 The [previous retry](https://github.com/hydeb/RTS_Overlay/actions/runs/52529651446) ended with no assigned worker on Apple Silicon macOS 26 or Intel macOS 15. Current CI adds Apple Silicon 15.8 and 27, checks the actual OS and architecture and runs visible Chrome at 2× density plus a system WebKit smoke test on Apple Silicon. See the live PR checks for the current results. An unassigned or cancelled job provides no compatibility evidence. The normal review ZIP is unchanged. An optional [Mac diagnostic kit](TEST_PLAN.md#apple-silicon-and-the-m2) adds a separate Mac-Check.html entry and two support files. It requires no installation. Its test results are local to the browser where it runs.
 

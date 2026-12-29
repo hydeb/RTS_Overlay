@@ -1,19 +1,59 @@
-# RTS Overlay · Offline AoE2 companion
+# RTS Overlay for Age of Empires II
 
-A local browser guide for practicing build orders in Age of Empires II: Definitive Edition. Pick an opening, follow the resource allocations, and step through instructions manually or with an independent clock.
+Practice a build order alongside **Age of Empires II: Definitive Edition**. Follow the next villager assignment, compare your pace with the target time, and edit the plan mid-match without restarting the clock.
 
-**Review build on security-hardening.** Start with [installation and controls](INSTALL.md) and [verification status](DEVELOPMENT_STATUS.md). From a reviewed checkout open `offline/index.html`, or extract the purpose-built offline ZIP and open its `index.html`. No game access, network connection, admin privileges or native installer required.
+[Install](#install) · [Play with Steam](#play-with-steam) · [Edit a build](#edit-a-build) · [Beta notes](RELEASE_NOTES.md) · [Test results](DEVELOPMENT_STATUS.md)
 
-- Eight original practice guides from 1v1 to 4v4, with editable team advice for two to four players
-- Resource symbol picker, editor, raw JSON review, favorites, print view and [AoE2 file exchange](FORMAT.md)
-- Manual controls, adjustable practice clock, age and worker targets, visual reminders, timing comparison and local completion log
-- Compact and expanded layouts, configurable appearance and optional Document Picture-in-Picture
+![Compact Scout Rush panel with a timer, worker targets, instructions, an Edit button and the next step](verification/screenshots/compact-panel.png)
 
-Use Back up and Restore to transfer custom guides together, or Export to share one. Local storage may be temporary. Keep game focus limitations in mind. Check event rules before competitive use.
+RTS Overlay runs locally in your browser. It has no account, game integration or background keyboard listener. It cannot see the game clock or control units. The eight starter guides cover solo openings and team drills for up to four players.
 
-## Build and verify
+## Install
 
-Use Node 22+ for tests and Python 3.12 for the review workflow. Neither ships with the guide.
+1. On the [Releases page](https://github.com/hydeb/RTS_Overlay/releases), look for **v0.1.0-beta**. Under **Assets**, download `RTS-Overlay-Offline.zip` and its `.sha256` file. If the beta is not listed yet, use [Build from source](#build-from-source). GitHub's automatic source archives include historical code outside this app.
+2. Verify the ZIP before extracting it. Keep the files together in a new folder. **Do not install anything in Steam or the AoE2 directory.**
+3. Open the extracted `index.html` in an updated browser. You should see **Scout Rush** and seven other guides. If you see a blank page, check that the whole ZIP was extracted. Keep browser and operating system security settings enabled.
+
+| System | Check the ZIP from the download folder | Extract and open |
+| --- | --- | --- |
+| macOS | `shasum -a 256 -c RTS-Overlay-Offline.zip.sha256` | Double-click the ZIP in Finder. Use **Open With** on `index.html` to choose Chrome or Safari. |
+| Windows | `Get-FileHash RTS-Overlay-Offline.zip -Algorithm SHA256` | Right-click the ZIP and choose **Extract All**. Open `index.html` in Edge or Chrome. |
+| Linux | `sha256sum -c RTS-Overlay-Offline.zip.sha256` | Extract with your archive manager. Open `index.html` in Chrome or Firefox. |
+
+On Windows, compare the hash with the first value in the checksum file. On all systems, compare with the [reviewed digest](RELEASE_NOTES.md) and stop on a mismatch. The beta ZIP is unsigned.
+
+**Upgrading?** Before moving folders, use **Back up** in the old guide. Open the new version, click **Restore**, review the list, then select **Add to library**. Matching names are skipped. Transfer preferences separately with **Settings → Export settings**. Browser storage can be temporary, so keep the backups.
+
+## Play with Steam
+
+1. Choose a guide, then **Open overlay**. Keep the original browser tab open. Chrome and Edge can open a floating panel when the browser permits it. In Safari, use **Compact** beside the game or on a second display.
+2. Launch AoE2 through Steam. If the panel disappears, try windowed play and keep both windows on the same desktop or Mac Space. The panel cannot guarantee visibility over exclusive fullscreen.
+3. Start the guide clock when the match begins. Pause it separately when you pause the game. Use **Next step** for manual progress or **Auto-step** for a guide with ordered timestamps.
+4. Use **Settings** to change clock speed, panel size, text size, colors, queue reminders and the next-step preview. The default speed is 1.608×. Use the −1s and +1s buttons in the expanded view to correct drift.
+
+| With the guide focused | Action |
+| --- | --- |
+| **←** or **→** | Move one step. Manual navigation turns off Auto-step. |
+| **T** | Start or pause the timer. |
+| **Esc** | Close an open editor without saving, or return from Compact to the main view. |
+
+![The Scout Rush guide on macOS with the build library, current instructions and all eleven timed steps](verification/screenshots/guide.png)
+
+## Edit a build
+
+Select **Edit** in the main guide, Compact view or floating panel. You start on the current instruction. Adjust the notes, worker counts or timing, then choose **Save build**. Editing a starter creates a custom copy. Rename it under **Build details**.
+
+![Live step editor showing a paused clock, instructions, resource icons, villager assignments and Save build](verification/screenshots/step-editor.png)
+
+- The clock keeps its running or paused state. Inserting or moving other steps preserves the current instruction. Removing it selects the next surviving step, or the preceding step at the end.
+- Auto-step can advance while you type. If the revised schedule would move you to another step, Auto-step turns off to keep your place.
+- Changing guides, pressing Restart or reloading the page starts a new run. **Export** saves one build. **Back up** saves the custom library, excluding preferences, favorites, history and team notes.
+
+Use **Team** to draft a local plan for two to four players. Use **Practice** to review completed runs. Check event rules before competitive play. See [controls and backups](INSTALL.md) and the [JSON guide format](FORMAT.md).
+
+## Build from source
+
+From a reviewed checkout of this fork, open `offline/index.html` directly or use Python 3.12 to build the offline package. Node 22 or later is used for tests. Neither is needed to run the extracted guide.
 
 ```sh
 node --test tests/*.test.js
@@ -21,7 +61,9 @@ python3 -B -m unittest discover -s tests -p '*_test.py' -v
 python3 tools/package.py
 ```
 
-The ZIP, adjacent SHA-256 file and embedded SPDX SBOM are described in [the test plan](TEST_PLAN.md). See [security reporting](SECURITY.md), [assessment and inventory](SECURITY_ASSESSMENT.md), [threat model](THREAT_MODEL.md), [architecture and decisions](ARCHITECTURE.md), [roadmap](ROADMAP.md) and [change log](Changelog.md).
+On Windows, use `py -3.12` in place of `python3`. The build writes `dist/RTS-Overlay-Offline.zip` and a SHA-256 receipt. The ZIP includes the GPL license, readable source, a file checksum manifest and an SPDX software inventory.
+
+[Verification plan](TEST_PLAN.md) · [Security reporting](SECURITY.md) · [Assessment](SECURITY_ASSESSMENT.md) · [Threat model](THREAT_MODEL.md) · [Architecture](ARCHITECTURE.md) · [Roadmap](ROADMAP.md) · [Change log](Changelog.md)
 
 ## Scope and credit
 
