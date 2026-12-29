@@ -6,3 +6,5 @@ dist
 build
 *.dist
 .vscode/*
+browser-results/
+.venv/

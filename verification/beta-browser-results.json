@@ -1,0 +1,437 @@
+[
+  {
+    "platform": "macOS 15.8.3 arm64",
+    "job": "https://github.com/hydeb/RTS_Overlay/actions/runs/52583524982/job/162784744081",
+    "artifact": 18179059388,
+    "report": "result.json",
+    "passed": true,
+    "unexpected_requests": [],
+    "errors": [],
+    "layouts": [
+      {
+        "viewport": 1440,
+        "content": 1440
+      },
+      {
+        "viewport": 390,
+        "content": 390
+      }
+    ],
+    "sha256": "c8550d0f01e1cdea1dd67324ef79aa36919d9059f2153d389ea3eef6c7e3f6e2",
+    "macos": "15.8.3",
+    "architecture": "arm64",
+    "label": "macos-15",
+    "headless": true,
+    "channel": "chrome",
+    "chromium": "159.0.8154.59",
+    "pixel_ratio": 1,
+    "performance": {
+      "navigation_ms": 652,
+      "ready_observed_ms": 940.3999999999942,
+      "js_heap_bytes": 10000000
+    },
+    "compact_width": 448,
+    "export_requested": true,
+    "overlay": "Document PiP",
+    "live_pip_edit": true
+  },
+  {
+    "platform": "macOS 15.8.3 arm64",
+    "job": "https://github.com/hydeb/RTS_Overlay/actions/runs/52583524982/job/162784744081",
+    "artifact": 18179059388,
+    "report": "visible/result.json",
+    "passed": true,
+    "unexpected_requests": [],
+    "errors": [],
+    "layouts": [
+      {
+        "viewport": 1425,
+        "content": 1425
+      },
+      {
+        "viewport": 375,
+        "content": 375
+      }
+    ],
+    "sha256": "c8550d0f01e1cdea1dd67324ef79aa36919d9059f2153d389ea3eef6c7e3f6e2",
+    "macos": "15.8.3",
+    "architecture": "arm64",
+    "label": "macos-15",
+    "headless": false,
+    "channel": "chrome",
+    "chromium": "159.0.8154.59",
+    "pixel_ratio": 2,
+    "performance": {
+      "navigation_ms": 135.8000000000029,
+      "ready_observed_ms": 211.8000000000029,
+      "js_heap_bytes": 10000000
+    },
+    "compact_width": 448,
+    "export_requested": true,
+    "overlay": "Document PiP",
+    "live_pip_edit": true
+  },
+  {
+    "platform": "macOS 15.8.3 arm64",
+    "job": "https://github.com/hydeb/RTS_Overlay/actions/runs/52583524982/job/162784744081",
+    "artifact": 18179059388,
+    "report": "safari.json",
+    "browser": "safari",
+    "passed": true,
+    "macos": "15.8.3",
+    "architecture": "arm64",
+    "label": "macos-15",
+    "sha256": "c8550d0f01e1cdea1dd67324ef79aa36919d9059f2153d389ea3eef6c7e3f6e2",
+    "kit_sha256": "528466e5cd5b3ce664ded5263561babf9e8ab9e0938e68daaa62650d8f401177",
+    "version": "27.2",
+    "transport": "loopback",
+    "file_navigation": {
+      "fileScheme": false,
+      "empty": false
+    },
+    "overlay": "compact fallback",
+    "live_compact_edit": true,
+    "storage": "reloaded",
+    "file_recovery": "reloaded",
+    "local_file": "Launch Services diagnostic"
+  },
+  {
+    "platform": "macOS 26.7.3 arm64",
+    "job": "https://github.com/hydeb/RTS_Overlay/actions/runs/52583524982/job/162706330314",
+    "artifact": 18171483437,
+    "report": "result.json",
+    "passed": true,
+    "unexpected_requests": [],
+    "errors": [],
+    "layouts": [
+      {
+        "viewport": 1440,
+        "content": 1440
+      },
+      {
+        "viewport": 390,
+        "content": 390
+      }
+    ],
+    "sha256": "c8550d0f01e1cdea1dd67324ef79aa36919d9059f2153d389ea3eef6c7e3f6e2",
+    "macos": "26.7.3",
+    "architecture": "arm64",
+    "label": "macos-26",
+    "headless": true,
+    "channel": "chrome",
+    "chromium": "159.0.8154.59",
+    "pixel_ratio": 1,
+    "performance": {
+      "navigation_ms": 785.3000000000029,
+      "ready_observed_ms": 1260.300000000003,
+      "js_heap_bytes": 10000000
+    },
+    "compact_width": 448,
+    "export_requested": true,
+    "overlay": "Document PiP",
+    "live_pip_edit": true
+  },
+  {
+    "platform": "macOS 26.7.3 arm64",
+    "job": "https://github.com/hydeb/RTS_Overlay/actions/runs/52583524982/job/162706330314",
+    "artifact": 18171483437,
+    "report": "visible/result.json",
+    "passed": true,
+    "unexpected_requests": [],
+    "errors": [],
+    "layouts": [
+      {
+        "viewport": 1425,
+        "content": 1425
+      },
+      {
+        "viewport": 375,
+        "content": 375
+      }
+    ],
+    "sha256": "c8550d0f01e1cdea1dd67324ef79aa36919d9059f2153d389ea3eef6c7e3f6e2",
+    "macos": "26.7.3",
+    "architecture": "arm64",
+    "label": "macos-26",
+    "headless": false,
+    "channel": "chrome",
+    "chromium": "159.0.8154.59",
+    "pixel_ratio": 2,
+    "performance": {
+      "navigation_ms": 197.39999999999418,
+      "ready_observed_ms": 249.6999999999971,
+      "js_heap_bytes": 10000000
+    },
+    "compact_width": 448,
+    "export_requested": true,
+    "overlay": "Document PiP",
+    "live_pip_edit": true
+  },
+  {
+    "platform": "macOS 26.7.3 arm64",
+    "job": "https://github.com/hydeb/RTS_Overlay/actions/runs/52583524982/job/162706330314",
+    "artifact": 18171483437,
+    "report": "safari.json",
+    "browser": "safari",
+    "passed": true,
+    "macos": "26.7.3",
+    "architecture": "arm64",
+    "label": "macos-26",
+    "sha256": "c8550d0f01e1cdea1dd67324ef79aa36919d9059f2153d389ea3eef6c7e3f6e2",
+    "kit_sha256": "528466e5cd5b3ce664ded5263561babf9e8ab9e0938e68daaa62650d8f401177",
+    "version": "27.2",
+    "transport": "loopback",
+    "file_navigation": {
+      "fileScheme": false,
+      "empty": false
+    },
+    "overlay": "compact fallback",
+    "live_compact_edit": true,
+    "storage": "reloaded",
+    "file_recovery": "reloaded",
+    "local_file": "Launch Services diagnostic"
+  },
+  {
+    "platform": "macOS 26.7.3 x86_64",
+    "job": "https://github.com/hydeb/RTS_Overlay/actions/runs/52583524982/job/162706330335",
+    "artifact": 18171817972,
+    "report": "result.json",
+    "passed": true,
+    "unexpected_requests": [],
+    "errors": [],
+    "layouts": [
+      {
+        "viewport": 1440,
+        "content": 1440
+      },
+      {
+        "viewport": 390,
+        "content": 390
+      }
+    ],
+    "sha256": "c8550d0f01e1cdea1dd67324ef79aa36919d9059f2153d389ea3eef6c7e3f6e2",
+    "macos": "26.7.3",
+    "architecture": "x86_64",
+    "label": "macos-26-intel",
+    "headless": true,
+    "channel": "chrome",
+    "chromium": "159.0.8154.59",
+    "pixel_ratio": 1,
+    "performance": {
+      "navigation_ms": 254.30000000001746,
+      "ready_observed_ms": 1039.2000000000116,
+      "js_heap_bytes": 10000000
+    },
+    "compact_width": 448,
+    "export_requested": true,
+    "overlay": "Document PiP",
+    "live_pip_edit": true
+  },
+  {
+    "platform": "macOS 26.7.3 x86_64",
+    "job": "https://github.com/hydeb/RTS_Overlay/actions/runs/52583524982/job/162706330335",
+    "artifact": 18171817972,
+    "report": "visible/result.json",
+    "passed": true,
+    "unexpected_requests": [],
+    "errors": [],
+    "layouts": [
+      {
+        "viewport": 1425,
+        "content": 1425
+      },
+      {
+        "viewport": 375,
+        "content": 375
+      }
+    ],
+    "sha256": "c8550d0f01e1cdea1dd67324ef79aa36919d9059f2153d389ea3eef6c7e3f6e2",
+    "macos": "26.7.3",
+    "architecture": "x86_64",
+    "label": "macos-26-intel",
+    "headless": false,
+    "channel": "chrome",
+    "chromium": "159.0.8154.59",
+    "pixel_ratio": 2,
+    "performance": {
+      "navigation_ms": 521.5,
+      "ready_observed_ms": 944.1000000000058,
+      "js_heap_bytes": 10000000
+    },
+    "compact_width": 448,
+    "export_requested": true,
+    "overlay": "Document PiP",
+    "live_pip_edit": true
+  },
+  {
+    "platform": "macOS 26.7.3 x86_64",
+    "job": "https://github.com/hydeb/RTS_Overlay/actions/runs/52583524982/job/162706330335",
+    "artifact": 18171817972,
+    "report": "safari.json",
+    "browser": "safari",
+    "passed": true,
+    "macos": "26.7.3",
+    "architecture": "x86_64",
+    "label": "macos-26-intel",
+    "sha256": "c8550d0f01e1cdea1dd67324ef79aa36919d9059f2153d389ea3eef6c7e3f6e2",
+    "kit_sha256": "528466e5cd5b3ce664ded5263561babf9e8ab9e0938e68daaa62650d8f401177",
+    "version": "27.2",
+    "transport": "loopback",
+    "file_navigation": {
+      "fileScheme": false,
+      "empty": false
+    },
+    "overlay": "compact fallback",
+    "live_compact_edit": true,
+    "storage": "reloaded",
+    "file_recovery": "reloaded",
+    "local_file": "Launch Services diagnostic"
+  },
+  {
+    "platform": "Windows Server 2025 x64",
+    "job": "https://github.com/hydeb/RTS_Overlay/actions/runs/52583524982/job/162706330096",
+    "artifact": 18169963441,
+    "report": "result.json",
+    "passed": true,
+    "unexpected_requests": [],
+    "errors": [],
+    "layouts": [
+      {
+        "viewport": 1440,
+        "content": 1440
+      },
+      {
+        "viewport": 390,
+        "content": 390
+      }
+    ],
+    "sha256": "c8550d0f01e1cdea1dd67324ef79aa36919d9059f2153d389ea3eef6c7e3f6e2",
+    "headless": true,
+    "channel": "chrome",
+    "chromium": "159.0.8154.59",
+    "pixel_ratio": 1,
+    "performance": {
+      "navigation_ms": 84.09999999997672,
+      "ready_observed_ms": 608.5999999999767,
+      "js_heap_bytes": 10000000
+    },
+    "compact_width": 448,
+    "export_requested": true,
+    "overlay": "Document PiP",
+    "live_pip_edit": true
+  },
+  {
+    "platform": "Windows 11 Arm64",
+    "job": "https://github.com/hydeb/RTS_Overlay/actions/runs/52583524982/job/162706330171",
+    "artifact": 18169224580,
+    "report": "result.json",
+    "passed": true,
+    "unexpected_requests": [],
+    "errors": [],
+    "layouts": [
+      {
+        "viewport": 1440,
+        "content": 1440
+      },
+      {
+        "viewport": 390,
+        "content": 390
+      }
+    ],
+    "sha256": "c8550d0f01e1cdea1dd67324ef79aa36919d9059f2153d389ea3eef6c7e3f6e2",
+    "headless": true,
+    "channel": "msedge",
+    "chromium": "159.0.4402.55",
+    "pixel_ratio": 1,
+    "performance": {
+      "navigation_ms": 216.89999999999418,
+      "ready_observed_ms": 1006.1000000000058,
+      "js_heap_bytes": 10000000
+    },
+    "compact_width": 448,
+    "export_requested": true,
+    "edge_internal_ui": {
+      "downloads-hub": 36,
+      "fileicon": 2,
+      "resources": 15
+    },
+    "overlay": "Document PiP",
+    "live_pip_edit": true
+  },
+  {
+    "platform": "Ubuntu 24.04 x64",
+    "job": "https://github.com/hydeb/RTS_Overlay/actions/runs/52606577182/job/162785722972",
+    "artifact": 18182030408,
+    "report": "result.json",
+    "passed": true,
+    "unexpected_requests": [],
+    "errors": [],
+    "layouts": [
+      {
+        "viewport": 1440,
+        "content": 1440
+      },
+      {
+        "viewport": 390,
+        "content": 390
+      }
+    ],
+    "sha256": "c8550d0f01e1cdea1dd67324ef79aa36919d9059f2153d389ea3eef6c7e3f6e2",
+    "headless": true,
+    "channel": "chrome",
+    "chromium": "158.0.8127.88",
+    "pixel_ratio": 1,
+    "performance": {
+      "navigation_ms": 76.10000000000218,
+      "ready_observed_ms": 119.40000000000146,
+      "js_heap_bytes": 10000000
+    },
+    "compact_width": 448,
+    "cancelled_edit_preserved_run": true,
+    "export_requested": true,
+    "overlay": "Document PiP",
+    "live_pip_edit": true,
+    "connected": {
+      "blocked": 0,
+      "passed": true,
+      "running": {
+        "wall_ms": 2003,
+        "js_heap_bytes": 2950828,
+        "main_thread_cpu_ms": 5.952,
+        "renderer_cpu_ms": 0,
+        "task_wall_ms": 5.059
+      },
+      "paused": {
+        "wall_ms": 2002,
+        "js_heap_bytes": 3118440,
+        "main_thread_cpu_ms": 1.028,
+        "renderer_cpu_ms": 0,
+        "task_wall_ms": 0.776
+      },
+      "compact": {
+        "width": 300,
+        "height": 230,
+        "scale": 2,
+        "overflow": 0,
+        "maxWidth": "300px",
+        "maxHeight": "230px"
+      }
+    }
+  },
+  {
+    "platform": "Ubuntu 24.04 x64",
+    "job": "https://github.com/hydeb/RTS_Overlay/actions/runs/52606577182/job/162785722972",
+    "artifact": 18182030408,
+    "report": "firefox.json",
+    "sha256": "c8550d0f01e1cdea1dd67324ef79aa36919d9059f2153d389ea3eef6c7e3f6e2",
+    "passed": true,
+    "version": "161.0",
+    "browser": "firefox",
+    "transport": "file",
+    "overlay": "Document PiP",
+    "live_compact_edit": true,
+    "storage": "reloaded",
+    "file_recovery": "reloaded",
+    "kit_sha256": "528466e5cd5b3ce664ded5263561babf9e8ab9e0938e68daaa62650d8f401177"
+  }
+]

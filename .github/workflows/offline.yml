@@ -1,0 +1,116 @@
+name: Offline companion checks
+on:
+  pull_request:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Source, package policy and regression tests
+        run: |
+          set -eu
+          for file in offline/*.js tests/mac/*.js tests/file_recovery.js; do node --check "$file"; done
+          node --test tests/*.test.js
+          python3 -B -m unittest discover -s tests -p '*_test.py' -v
+      - name: Check reproducibility and archive integrity
+        run: |
+          set -eu
+          python3 tools/package.py
+          cp dist/RTS-Overlay-Offline.zip "$RUNNER_TEMP/first.zip"
+          python3 tools/package.py
+          cmp "$RUNNER_TEMP/first.zip" dist/RTS-Overlay-Offline.zip
+          cd dist
+          sha256sum -c RTS-Overlay-Offline.zip.sha256
+          unzip -t RTS-Overlay-Offline.zip
+      - name: Check test-only pins with OSV
+        run: python3 -I tools/check_advisories.py
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, channel: chrome}
+          - {os: macos-15, channel: chrome}
+          - {os: macos-26, channel: chrome}
+          # Standard Apple Silicon image for macOS 27. Check sw_vers in the test.
+          - {os: xcode-27, channel: chrome}
+          - {os: macos-15-intel, channel: chrome}
+          - {os: macos-26-intel, channel: chrome}
+          - {os: windows-2025, channel: chrome}
+          - {os: windows-11-arm, channel: msedge}
+    runs-on: ${{ matrix.os }}
+    env:
+      IMAGE_LABEL: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install hashed test wheels only
+        run: |
+          python -m pip install --require-hashes --only-binary=:all: -r tests/requirements.txt
+          python -m pip check
+      - name: Check JSON file icons on the Intel macOS 26 image
+        if: matrix.os == 'macos-26-intel'
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: python -I -u tests/intel_icons.py
+      - name: Build release and on-device test ZIPs
+        id: package
+        run: |
+          python tools/package.py
+          python tools/package_mac_check.py
+      - name: Run extracted ZIP offline
+        env:
+          PYTHONUTF8: '1'
+          BROWSER_CHANNEL: ${{ matrix.channel }}
+        run: python tests/browser.py dist/RTS-Overlay-Offline.zip
+      - name: Repeat checks in visible Chrome at double pixel density
+        if: runner.os == 'macOS' && matrix.os != 'macos-15-intel'
+        env:
+          PYTHONUTF8: '1'
+          BROWSER_CHANNEL: chrome
+          HEADED: '1'
+        run: python tests/browser.py dist/RTS-Overlay-Offline.zip --output browser-results/visible
+      - name: Check the extracted guide with system WebKit on Apple Silicon
+        if: runner.os == 'macOS' && runner.arch == 'ARM64'
+        timeout-minutes: 3
+        run: |
+          set -eu
+          /usr/bin/clang -fobjc-arc -fblocks -framework AppKit -framework WebKit tests/mac_webkit.m -o "$RUNNER_TEMP/webkit-check"
+          python -m zipfile -e dist/RTS-Overlay-Offline.zip "$RUNNER_TEMP/webkit-guide"
+          "$RUNNER_TEMP/webkit-check" "$RUNNER_TEMP/webkit-guide/index.html"
+      - name: Exercise the same ZIP in preinstalled Firefox
+        if: matrix.os == 'ubuntu-24.04'
+        timeout-minutes: 3
+        run: python tests/firefox.py dist/RTS-Overlay-Offline.zip dist/RTS-Overlay-Mac-Check.zip
+      - name: Test optional Mac check page and verify every shared payload file
+        if: matrix.os == 'ubuntu-24.04' || (runner.os == 'macOS' && runner.arch == 'ARM64')
+        timeout-minutes: 3
+        run: python tests/check_page.py
+      - name: Test native Safari with the original ZIP and the Mac diagnostic
+        if: ${{ !cancelled() && runner.os == 'macOS' && steps.package.outcome == 'success' }}
+        timeout-minutes: 4
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: python tests/safari.py dist/RTS-Overlay-Offline.zip dist/RTS-Overlay-Mac-Check.zip
+      - name: Retain screenshots and measurements for review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: offline-evidence-${{ matrix.os }}
+          path: |
+            browser-results/*.png
+            browser-results/*.json
+            browser-results/visible/*.png
+            browser-results/visible/*.json
+          if-no-files-found: error
+          retention-days: 5
