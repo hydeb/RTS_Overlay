@@ -37,7 +37,7 @@ test('preferences allow only known values', () => {
   assert.equal(settings({profile:'Player 2'}).profile,'Player 2');
 });
 test('starter guides have unique names and balanced allocations and round-trip', () => {
-  assert.equal(new Set(Guides.map(g => g.name)).size,6);
+  assert.equal(new Set(Guides.map(g => g.name)).size,8);
   for (const g of Guides) {
     const a = Orders.parse(JSON.stringify(g));
     assert.deepEqual(Orders.parse(JSON.stringify(a)),a);
