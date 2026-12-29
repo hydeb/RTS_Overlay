@@ -17,6 +17,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 
 from browser import check, extract
+from safari import exercise_guide
 
 
 @contextmanager
@@ -101,15 +102,25 @@ def exercise(entry, output, report):
     report["passed"] = True
 
 
-def main(archive):
+def main(archive, kit=None):
     output = Path("browser-results")
     output.mkdir(exist_ok=True)
     report = {"sha256": hashlib.sha256(archive.read_bytes()).hexdigest(), "passed": False}
     with TemporaryDirectory() as temp:
         exercise(extract(archive, Path(temp).resolve()), output, report)
+    if kit is not None:
+        # Exercise the same W3C commands even when hosted Macs are unavailable.
+        # Only Safari itself can produce a Safari result.
+        report["browser"] = "firefox"
+        with TemporaryDirectory() as temp, driver() as (caps, command):
+            check(caps["browserName"].lower() == "firefox", "Expected Firefox")
+            root = Path(temp).resolve()
+            exercise_guide(command, extract(archive, root / "release"),
+                           extract(kit, root / "kit").with_name("Mac-Check.html"), output, report)
+        report["kit_sha256"] = hashlib.sha256(kit.read_bytes()).hexdigest()
     (output / "firefox.json").write_text(json.dumps(report, indent=2) + "\n")
     print("Firefox smoke", json.dumps(report))
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]))
+    main(Path(sys.argv[1]), Path(sys.argv[2]) if len(sys.argv) > 2 else None)

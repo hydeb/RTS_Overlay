@@ -64,13 +64,16 @@ jobs:
         env:
           RUNNER_ENVIRONMENT: ${{ runner.environment }}
         run: python -I -u tests/intel_icons.py
-      - name: Build and run extracted ZIP offline
+      - name: Build release and on-device test ZIPs
+        id: package
+        run: |
+          python tools/package.py
+          python tools/package_mac_check.py
+      - name: Run extracted ZIP offline
         env:
           PYTHONUTF8: '1'
           BROWSER_CHANNEL: ${{ matrix.channel }}
-        run: |
-          python tools/package.py
-          python tests/browser.py dist/RTS-Overlay-Offline.zip
+        run: python tests/browser.py dist/RTS-Overlay-Offline.zip
       - name: Repeat checks in visible Chrome at double pixel density
         if: runner.os == 'macOS' && matrix.os != 'macos-15-intel'
         env:
@@ -89,14 +92,15 @@ jobs:
       - name: Exercise the same ZIP in preinstalled Firefox
         if: matrix.os == 'ubuntu-24.04'
         timeout-minutes: 3
-        run: python tests/firefox.py dist/RTS-Overlay-Offline.zip
+        run: python tests/firefox.py dist/RTS-Overlay-Offline.zip dist/RTS-Overlay-Mac-Check.zip
       - name: Test optional Mac check page and verify every shared payload file
         if: matrix.os == 'ubuntu-24.04' || (runner.os == 'macOS' && runner.arch == 'ARM64')
         timeout-minutes: 3
-        run: |
-          set -eu
-          python tools/package_mac_check.py
-          python tests/check_page.py
+        run: python tests/check_page.py
+      - name: Test native Safari with the original ZIP and the Mac diagnostic
+        if: ${{ !cancelled() && runner.os == 'macOS' && steps.package.outcome == 'success' }}
+        timeout-minutes: 4
+        run: python tests/safari.py dist/RTS-Overlay-Offline.zip dist/RTS-Overlay-Mac-Check.zip
       - name: Retain screenshots and measurements for review
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

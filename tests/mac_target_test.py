@@ -19,3 +19,13 @@ class MacTargetTests(unittest.TestCase):
         workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/offline.yml").read_text()
         for label in TARGETS:
             self.assertIn("{os: " + label + ", channel: chrome}", workflow)
+
+    def test_native_safari_uses_the_installed_driver_and_original_archive(self):
+        root = Path(__file__).resolve().parents[1]
+        workflow = (root / ".github/workflows/offline.yml").read_text()
+        self.assertIn("python tests/safari.py dist/RTS-Overlay-Offline.zip", workflow)
+        probe = (root / "tests/safari.py").read_text()
+        self.assertIn("/usr/bin/safaridriver", probe)
+        self.assertNotIn("--enable", workflow + probe)
+        self.assertNotIn("sudo ", workflow + probe)
+        self.assertNotIn("continue-on-error:", workflow)
