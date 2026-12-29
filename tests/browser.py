@@ -1,0 +1,199 @@
+"""Exercise the extracted release ZIP in a fresh, offline Chromium profile.
+
+Usage: python tests/browser.py dist/*.zip [--output browser-results]
+Set CHROMIUM_PATH for a system browser, or install Playwright's Chromium.
+Screenshots are review evidence. This test does not compare against a pixel baseline.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
+from zipfile import ZipFile
+
+from playwright.sync_api import expect, sync_playwright
+
+
+def check(condition, detail):
+    if not condition:
+        raise AssertionError(detail)
+
+
+def extract(archive, root):
+    """Reject unexpected paths and large archives before opening any document."""
+    with ZipFile(archive) as package:
+        members = package.infolist()
+        check(len(members) <= 100 and sum(m.file_size for m in members) <= 8 * 1024**2,
+              "Unexpected ZIP contents or size")
+        for item in members:
+            target = (root / item.filename).resolve()
+            check(target.is_relative_to(root) and not stat.S_ISLNK(item.external_attr >> 16),
+                  "Unsupported ZIP member")
+            if item.is_dir():
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            with target.open("xb") as handle:
+                handle.write(package.read(item))
+    entries = list(root.rglob("index.html"))
+    check(len(entries) == 1, "Expected one packaged index.html")
+    return entries[0]
+
+
+def monitor(context, report, root):
+    # Record attempts as well as successful requests. Never log query strings,
+    # fragments or userinfo. Inline content blocked by CSP may have no request.
+    def record(request):
+        url = urlsplit(request.url)
+        if url.scheme == "file" and not url.netloc and request.url.startswith(root.as_uri() + "/"):
+            report["local_requests"].append(url.path.rsplit("/", 1)[-1])
+        elif url.scheme not in {"blob", "data", "about"}:
+            report["unexpected_requests"].append({
+                "scheme": url.scheme, "host": url.hostname, "type": request.resource_type,
+            })
+
+    def console(message):
+        if message.type == "error":
+            report["errors"].append(message.text[:300])
+
+    context.on("request", record)
+    context.on("console", console)
+    context.on("weberror", lambda event: report["errors"].append(str(event.error)[:300]))
+    context.on("page", lambda page: page.on(
+        "websocket", lambda ws: report["unexpected_requests"].append({"type": "websocket"})
+    ))
+    context.add_init_script("""
+        addEventListener('securitypolicyviolation', event => {
+            console.error('Blocked by CSP: ' + event.effectiveDirective);
+        });
+    """)
+
+
+def capture(page, output, report, width, height):
+    page.set_viewport_size({"width": width, "height": height})
+    page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+    size = page.evaluate("""() => ({
+        viewport: document.documentElement.clientWidth,
+        content: document.documentElement.scrollWidth
+    })""")
+    report["layouts"].append(size)
+    page.screenshot(path=output / f"guide-{width}.png", full_page=True, animations="disabled")
+    check(size["content"] <= size["viewport"] + 1, f"Horizontal overflow at {width}px")
+
+
+def exercise(page, entry, output, report):
+    # Legacy deep-link parameters must never start an API lookup.
+    page.goto(entry.as_uri() + "?gameId=aoe2&buildOrderId=rtsbuilds%7Cexample", wait_until="load")
+    check(page.evaluate("navigator.onLine === false"), "Browser must report offline")
+    title = page.locator("#title")
+    stage = page.locator("#stage")
+    expect(title).to_have_text(re.compile(r"\S"))
+    expect(stage).to_contain_text(re.compile(r"step\s+1\b", re.I))
+    report["performance"] = page.evaluate("""() => ({
+        navigation_ms: performance.getEntriesByType('navigation')[0]?.duration,
+        ready_observed_ms: performance.now(),
+        js_heap_bytes: performance.memory?.usedJSHeapSize ?? null
+    })""")
+    for width, height in [(1440, 900), (390, 844)]:
+        capture(page, output, report, width, height)
+    page.set_viewport_size({"width": 1280, "height": 800})
+
+    page.locator("#next").click()
+    expect(stage).to_contain_text(re.compile(r"step\s+2\b", re.I))
+    page.locator("#previous").click()
+    expect(stage).to_contain_text(re.compile(r"step\s+1\b", re.I))
+    elapsed = page.locator("#elapsed")
+    initial = elapsed.inner_text()
+    page.locator("#play").click()
+    expect(elapsed).not_to_have_text(initial)
+    page.locator("#play").click()
+    paused = elapsed.inner_text()
+    # Sample over a full displayed second rather than just checking the icon.
+    page.wait_for_timeout(1200)
+    expect(elapsed).to_have_text(paused)
+    page.locator("#reset").click()
+    expect(elapsed).to_have_text(initial)
+    expect(stage).to_contain_text(re.compile(r"step\s+1\b", re.I))
+
+    library = page.locator("#library button")
+    expect(library.first).to_be_visible()
+    count = library.count()
+    search = page.get_by_role("searchbox", name="Search builds or civilizations")
+    search.fill("NoMatchingGuide729431")
+    expect(library).to_have_count(0)
+    search.fill("")
+    expect(library).to_have_count(count)
+
+    def upload(raw):
+        page.locator("#file").set_input_files({
+            "name": "guide.json", "mimeType": "application/json", "buffer": raw,
+        })
+
+    original = title.inner_text()
+    message = page.locator("#message")
+    for raw in [b'{"name":', b" " * (256 * 1024 + 1)]:
+        previous = message.inner_text()
+        upload(raw)
+        expect(message).not_to_have_text(previous)
+        expect(message).to_have_text(re.compile(r"\S"))
+        expect(title).to_have_text(original)
+
+    note = "Build <em>two</em> houses & gather sheep"
+    guide = {"name": "Practice <em>guide</em>", "civilization": "Generic", "build_order": [
+        {"age": 1, "villager_count": 3, "resources": {"wood": 0, "food": 3, "gold": 0, "stone": 0},
+         "notes": [note], "time": "0:00"},
+        {"age": 1, "villager_count": 4, "resources": {"wood": 1, "food": 3, "gold": 0, "stone": 0},
+         "notes": ["One to wood"], "time": "0:25"},
+    ]}
+    upload(json.dumps(guide).encode())
+    expect(title).to_have_text(guide["name"])
+    expect(page.locator("#notes")).to_contain_text(note)
+    expect(page.locator("#title em, #notes em")).to_have_count(0)
+    with page.expect_download() as pending:
+        page.locator("#export").click()
+    exported = json.loads(pending.value.path().read_bytes())
+    check(exported["name"] == guide["name"] and exported["build_order"][0]["notes"] == [note],
+          "Export changed guide text")
+    check(len(exported["build_order"]) == 2, "Export lost a step")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", type=Path)
+    parser.add_argument("--output", type=Path, default=Path("browser-results"))
+    args = parser.parse_args()
+    args.output.mkdir(parents=True, exist_ok=True)
+    report = {"passed": False, "local_requests": [], "unexpected_requests": [],
+              "errors": [], "layouts": [], "sha256": hashlib.sha256(args.archive.read_bytes()).hexdigest()}
+    try:
+        with TemporaryDirectory() as directory, sync_playwright() as playwright:
+            root = Path(directory).resolve()
+            entry = extract(args.archive, root)
+            browser = playwright.chromium.launch(
+                executable_path=os.environ.get("CHROMIUM_PATH") or None,
+                chromium_sandbox=True, headless=True,
+            )
+            report["chromium"] = browser.version
+            context = browser.new_context(offline=True, accept_downloads=True, service_workers="block")
+            context.set_default_timeout(10000)
+            monitor(context, report, root)
+            try:
+                exercise(context.new_page(), entry, args.output, report)
+            finally:
+                context.close()
+                browser.close()
+            check(not report["unexpected_requests"], "Unexpected network or file access")
+            check(not report["errors"], "Browser or content security policy errors")
+            report["passed"] = True
+    finally:
+        evidence = json.dumps(report, indent=2)
+        (args.output / "result.json").write_text(evidence + "\n", encoding="utf-8")
+        print(evidence)
+
+
+if __name__ == "__main__":
+    main()
