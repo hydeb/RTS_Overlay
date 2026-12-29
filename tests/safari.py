@@ -19,7 +19,7 @@ from urllib.parse import quote
 
 from browser import check, extract
 from mac_target import identify
-from mac_delivery import fixture, finder_check
+from mac_delivery import fixture, finder_check, recovery_copy
 
 
 @contextmanager
@@ -71,6 +71,18 @@ def safari():
                     process.wait(timeout=5)
                 except subprocess.TimeoutExpired:
                     process.kill()
+
+
+def exercise_recovery(command, entry):
+    command("url", {"url": recovery_copy(entry).as_uri()})
+    deadline = monotonic() + 20
+    while monotonic() < deadline:
+        state = command("execute/sync", {"script": "return document.body?.dataset.recovery || null", "args": []})
+        if state:
+            check(state in ("session", "reloaded"), "Local library recovery failed")
+            return state
+        sleep(.2)
+    raise RuntimeError("Local recovery check timed out")
 
 
 def exercise_guide(command, entry, diagnostic, output, report, origin=None):
@@ -211,9 +223,11 @@ def main(archive, kit):
                     print("Testing installed Safari", report["version"], report["macos"], report["architecture"],
                           flush=True)
                     exercise_guide(command, entry, diagnostic, output, report, channel[0])
+                    if report["transport"] == "file":
+                        report["file_recovery"] = exercise_recovery(command, entry)
                 if report["transport"] == "loopback":
                     print("Checking real file access through macOS Launch Services", flush=True)
-                    finder_check(diagnostic, channel)
+                    report["file_recovery"] = finder_check(diagnostic, channel)
                     report["local_file"] = "Launch Services diagnostic"
                 else:
                     report["local_file"] = "WebDriver release and diagnostic"

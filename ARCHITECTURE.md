@@ -24,3 +24,9 @@ Use a normal tab, compact mode and progressive Document Picture-in-Picture. A se
 Use an array of the same normalized orders used for individual downloads. Check total bytes before decoding, frame each object in the original input and run the single-guide parser so duplicate keys stay detectable. Reject invalid collections before preview. Require confirmation to merge new names. Keep history, favorites, team notes and preferences out of the backup. This preserves interoperability without an archive extractor or filesystem permission.
 
 Keep the last validated raw storage value for a best-effort conflict check. When a stored collection is unreadable or differs from that value, retain session changes and warn the user to export. Browser local storage offers no atomic compare-and-set. Edits in two simultaneous writers can still race.
+
+## Decision 004 · Verify local Safari and backup recovery
+
+Use the installed Safari driver without changing settings. On the [Intel macOS 26.7.3 runner](https://github.com/hydeb/RTS_Overlay/actions/runs/52558952119/job/162620753671), a WebDriver file navigation returned a non-file document without the guide markup. Run the full interaction suite on unchanged package assets over loopback in that case. Require a separate ordinary Safari launch from disk on the disposable Mac. A failure after the driver reaches the guide markup fails the check.
+
+The test server binds to an ephemeral IPv4 loopback port, validates Host, serves an exact in-memory list of assets and accepts one fixed outcome at a random path. The local probes use temporary copies of the diagnostic and entry HTML with a test script appended to each head. The app scripts, assets and CSP remain unchanged. All test data is synthetic. Only the test copies can report a result. No server, receipt, test data or reporting hooks enter either ZIP. Keep manual download prompts and game layering as physical release checks.

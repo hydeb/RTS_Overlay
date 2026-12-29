@@ -1,12 +1,12 @@
 """CI-only delivery for Safari tests. No external hosts or shipped code changes."""
 from contextlib import contextmanager
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from pathlib import Path
 import secrets
 import subprocess
-from threading import Event, Thread
+from threading import Event, Lock, Thread
 
 ASSETS = ("index.html", "app.js", "orders.js", "guides.js", "session.js",
           "style.css", "crest.svg", "landscape.svg")
@@ -27,6 +27,8 @@ def fixture(entry, diagnostic):
     signal = Event()
     token = "/" + secrets.token_hex(24)
     result = []
+    lock = Lock()
+    outcomes = {token + "/" + state: state for state in ("reloaded", "session", "fail")}
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -36,8 +38,12 @@ def fixture(entry, diagnostic):
             if self.headers.get("Host") != host:
                 self.send_error(400)
                 return
-            if not result and self.path in (token + "/pass", token + "/fail"):
-                result.append(self.path.endswith("/pass"))
+            if self.path in outcomes:
+                with lock:
+                    if result:
+                        self.send_error(404)
+                        return
+                    result.append(outcomes[self.path])
                 self.send_response(204)
                 self.end_headers()
                 signal.set()
@@ -54,7 +60,7 @@ def fixture(entry, diagnostic):
             self.end_headers()
             self.wfile.write(body)
 
-    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
         host = "127.0.0.1:" + str(server.server_port)
         origin = "http://" + host
         thread = Thread(target=server.serve_forever, daemon=True)
@@ -66,6 +72,24 @@ def fixture(entry, diagnostic):
             thread.join()
 
 
+def recovery_copy(entry, receipt=None):
+    # A separate copy preserves the original file and CSP. On a disposable
+    # Safari worker report one fixed result, elsewhere expose only a DOM flag.
+    html = entry.read_text(encoding="utf-8")
+    if html.count("</head>") != 1:
+        raise ValueError("Unexpected entry markup")
+    probe = entry.with_name("recovery-probe.html")
+    with probe.open("x", encoding="utf-8") as stream:
+        stream.write(html.replace("</head>", '<script defer src="recovery.js"></script></head>'))
+    with entry.with_name("recovery.js").open("x", encoding="utf-8") as stream:
+        if receipt:
+            stream.write('const reportRecovery = state => location.replace(' + json.dumps(receipt + "/") + ' + state);\n')
+        else:
+            stream.write('const reportRecovery = state => { document.body.dataset.recovery = state; };\n')
+        stream.write(Path(__file__).with_name("file_recovery.js").read_text(encoding="utf-8"))
+    return probe
+
+
 def finder_check(diagnostic, channel):
     # Only on fresh hosted workers. Opening a local page through Launch Services
     # exercises the same file access path as Finder, independent of WebDriver.
@@ -74,6 +98,7 @@ def finder_check(diagnostic, channel):
     _, receipt, signal, result = channel
     # Keep the original diagnostic page, scripts and policy intact. The extra
     # test document reports only a fixed outcome by navigating to loopback.
+    recovery_copy(diagnostic.with_name("index.html"), receipt)
     probe = diagnostic.with_name("local-probe.html")
     html = diagnostic.read_text(encoding="utf-8")
     if html.count("</head>") != 1:
@@ -91,12 +116,13 @@ def finder_check(diagnostic, channel):
       !document.querySelector('#findings .fail');
     if (!passed && text !== 'Check incomplete' && Date.now() < deadline) return;
     clearInterval(timer);
-    location.replace(receipt + (passed ? '/pass' : '/fail'));
+    location.replace(passed ? 'recovery-probe.html' : receipt + '/fail');
   }, 250);
 })();
 """)
     subprocess.run(["/usr/bin/open", "-b", "com.apple.Safari", str(probe)], check=True, timeout=15)
     if not signal.wait(45):
         raise RuntimeError("No result from the local Safari file check")
-    if result != [True]:
-        raise RuntimeError("Safari opened the local test document but failed its core checks")
+    if result not in (["reloaded"], ["session"]):
+        raise RuntimeError("Safari opened the local test document but failed its core or recovery checks")
+    return result[0]

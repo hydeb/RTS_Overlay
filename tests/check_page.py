@@ -9,6 +9,7 @@ from zipfile import ZipFile
 from playwright.sync_api import expect, sync_playwright
 
 from browser import check, extract, monitor
+from mac_delivery import recovery_copy
 
 
 def check_page(archive, original, output):
@@ -23,6 +24,7 @@ def check_page(archive, original, output):
     with TemporaryDirectory() as temp, sync_playwright() as pw:
         root = Path(temp).resolve()
         entry = extract(archive, root)
+        recovery = recovery_copy(entry)
         browser = pw.chromium.launch(channel=os.environ.get("BROWSER_CHANNEL", "chrome"),
                                      chromium_sandbox=True)
         try:
@@ -59,6 +61,9 @@ def check_page(archive, original, output):
                 page.locator("#go a").click()
                 expect(page.locator("#title")).to_have_text("Scout Rush")
                 expect(page.locator("#diagnostic")).to_have_count(0)
+                page.goto(recovery.as_uri())
+                expect(page.locator("body")).to_have_attribute(
+                    "data-recovery", "session" if fallback else "reloaded", timeout=15000)
                 context.close()
         finally:
             browser.close()

@@ -15,7 +15,7 @@ jobs:
       - name: Source, package policy and regression tests
         run: |
           set -eu
-          for file in offline/*.js tests/mac/*.js; do node --check "$file"; done
+          for file in offline/*.js tests/mac/*.js tests/file_recovery.js; do node --check "$file"; done
           node --test tests/*.test.js
           python3 -B -m unittest discover -s tests -p '*_test.py' -v
       - name: Check reproducibility and archive integrity

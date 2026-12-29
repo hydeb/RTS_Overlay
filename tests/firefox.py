@@ -17,7 +17,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 
 from browser import check, extract
-from safari import exercise_guide
+from safari import exercise_guide, exercise_recovery
 
 
 @contextmanager
@@ -117,6 +117,8 @@ def main(archive, kit=None):
             root = Path(temp).resolve()
             exercise_guide(command, extract(archive, root / "release"),
                            extract(kit, root / "kit").with_name("Mac-Check.html"), output, report)
+            report["file_recovery"] = exercise_recovery(command, root / "release/index.html")
+            check(report["file_recovery"] == "reloaded", "Missing Firefox recovery after reload")
         report["kit_sha256"] = hashlib.sha256(kit.read_bytes()).hexdigest()
     (output / "firefox.json").write_text(json.dumps(report, indent=2) + "\n")
     print("Firefox smoke", json.dumps(report))
