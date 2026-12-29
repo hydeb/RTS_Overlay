@@ -1,21 +1,32 @@
 """Check AppKit file icons on disposable GitHub Intel runners (runner-images #14751).
 
 Chrome can block on a synchronous file icon request in the downloads UI.
-Do not run this diagnostic on a user's desktop or change any on-disk service.
+Never run this diagnostic on a user's desktop. No persistent service changes.
 """
 import os
 import platform
 from pathlib import Path
+import plistlib
 import subprocess
 import tempfile
 
-SERVICE = "gui/{}/com.apple.iconservices.iconservicesagent".format(os.getuid()) if hasattr(os, "getuid") else ""
-VAR = "MTL_ERROR_MODE"
+LABEL = "com.apple.iconservices.iconservicesagent"
+SYSTEM = Path("/System/Library/LaunchAgents") / (LABEL + ".plist")
 
 
 def control(*args):
     return subprocess.run(["/bin/launchctl", *args], check=True, capture_output=True,
-                          text=True, timeout=15).stdout
+                          text=True, timeout=40).stdout
+
+
+def temporary_agent(source, target):
+    # Use only the OS definition. Preserve its program, arguments and environment.
+    config = plistlib.loads(source.read_bytes())
+    if config.get("Label") != LABEL:
+        raise ValueError("Unexpected icon service")
+    config.setdefault("EnvironmentVariables", {})["MTL_ERROR_MODE"] = "nslog"
+    with target.open("xb") as stream:
+        plistlib.dump(config, stream)
 
 
 def check_icons():
@@ -25,37 +36,51 @@ def check_icons():
         raise SystemExit("This check is scoped to disposable hosted macOS 26 Intel workers.")
 
     with tempfile.TemporaryDirectory() as folder:
-        src = Path(folder) / "icon.swift"
+        src = Path(folder) / "icon.m"
         binary = Path(folder) / "icon"
         src.write_text("""
-import AppKit
-import UniformTypeIdentifiers
-let image = NSWorkspace.shared.icon(for: UTType.json)
-guard let bytes = image.tiffRepresentation, !bytes.isEmpty else { exit(1) }
-print("Rendered JSON icon", bytes.count)
+#import <AppKit/AppKit.h>
+#import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
+int main(void) {
+    @autoreleasepool {
+        NSImage *image = [[NSWorkspace sharedWorkspace] iconForContentType:UTTypeJSON];
+        return image.TIFFRepresentation.length ? 0 : 1;
+    }
+}
 """)
-        subprocess.run(["/usr/bin/swiftc", str(src), "-o", str(binary)], check=True, timeout=90)
+        subprocess.run(["/usr/bin/clang", str(src), "-framework", "AppKit", "-framework",
+                        "UniformTypeIdentifiers", "-o", str(binary)], check=True, timeout=90)
         try:
             subprocess.run([str(binary)], check=True, timeout=10)
+            print("AppKit rendered a JSON icon without intervention.")
             return
         except subprocess.TimeoutExpired:
             print("Intel hosted image failed the AppKit JSON icon preflight.", flush=True)
-        state = control("print", SERVICE)
+        domain = "gui/" + str(os.getuid())
+        service = domain + "/" + LABEL
+        state = control("print", service)
+        crashes = 0
         for line in state.splitlines():
             if line.strip().startswith(("state =", "successive crashes =", "last terminating signal =")):
                 print(line.strip())
-        # Ask Metal to log diagnostics while starting only the existing user icon
-        # service. Restore the session environment before starting the browser.
-        existing = subprocess.run(["/bin/launchctl", "getenv", VAR], timeout=10, capture_output=True)
-        if existing.stdout.strip() or existing.returncode not in (0, 1, 113):
-            raise SystemExit("Refusing to override an existing Metal diagnostic preference")
-        control("setenv", VAR, "nslog")
+            if line.strip().startswith("successive crashes ="):
+                crashes = int(line.split("=")[1])
+        if not crashes:
+            raise SystemExit("No icon service crash loop detected. Investigate the timeout.")
+        # The VM lacks a Metal shader slice. Apply the diagnostic mode only
+        # to the existing per-user service in this disposable login session.
+        # Do not change the system plist, login environment or browser flags.
+        temp = Path(folder) / SYSTEM.name
+        temporary_agent(SYSTEM, temp)
+        control("bootout", service)
         try:
-            control("kickstart", "-k", SERVICE)
-            subprocess.run([str(binary)], check=True, timeout=20)
-        finally:
-            control("unsetenv", VAR)
-        subprocess.run([str(binary)], check=True, timeout=10)
+            control("bootstrap", domain, str(temp))
+        except Exception:
+            control("bootstrap", domain, str(SYSTEM))
+            raise
+        for _ in range(2):
+            subprocess.run([str(binary)], check=True, timeout=30)
+        print("AppKit rendered two JSON icons after per-service recovery.")
 
 
 if __name__ == "__main__":
