@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import re
+import platform
 import stat
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
@@ -102,6 +103,11 @@ def exercise(page, entry, output, report):
         capture(page, output, report, width, height)
     page.set_viewport_size({"width": 1280, "height": 800})
 
+    page.locator("#compact").click()
+    expect(page.locator("#restore")).to_be_visible()
+    page.screenshot(path=output / "compact.png", animations="disabled")
+    page.keyboard.press("Escape")
+    expect(page.locator("#title")).to_be_visible()
     page.locator("#next").click()
     expect(stage).to_contain_text(re.compile(r"step\s+2\b", re.I))
     page.locator("#previous").click()
@@ -133,6 +139,27 @@ def exercise(page, entry, output, report):
             "name": "guide.json", "mimeType": "application/json", "buffer": raw,
         })
 
+    # Check editing, persistence, duplicate protection and timing controls.
+    page.locator("#new").click()
+    page.get_by_role("button", name="Add step").click()
+    page.get_by_role("button", name="Estimate times").click()
+    page.get_by_role("button", name="Save build").click()
+    expect(title).to_have_text("New strategy")
+    page.locator("#auto").check()
+    page.locator("#plus").click()
+    expect(stage).to_contain_text("Step 2")
+    page.locator("#next").click()
+    page.locator("#history").click()
+    expect(page.locator("#body")).to_contain_text("New strategy")
+    page.locator("#close").click()
+    page.locator("#settings").click()
+    page.get_by_label("Theme").select_option("Midnight")
+    page.get_by_role("button", name="Apply").click()
+    page.reload()
+    expect(page.locator("body")).to_have_attribute("data-theme","Midnight")
+    page.get_by_role("button", name="Custom", exact=True).click()
+    expect(library.first).to_contain_text("New strategy")
+    library.first.click()
     original = title.inner_text()
     message = page.locator("#message")
     for raw in [b'{"name":', b" " * (256 * 1024 + 1)]:
@@ -159,6 +186,17 @@ def exercise(page, entry, output, report):
     check(exported["name"] == guide["name"] and exported["build_order"][0]["notes"] == [note],
           "Export changed guide text")
     check(len(exported["build_order"]) == 2, "Export lost a step")
+    upload(json.dumps(guide).encode())
+    expect(page.locator("#dialog")).to_be_visible()
+    page.locator("#close").click()
+    expect(title).to_have_text(guide["name"])
+    page.locator("#compact").click()
+    expect(page.locator("#miniTitle")).to_have_text(guide["name"])
+    expect(page.locator("#miniTitle em")).to_have_count(0)
+    page.locator("#restore").click()
+    page.locator("#next").click()
+    expect(stage).to_contain_text("Step 2")
+    expect(page.locator("#notes")).to_contain_text("One to wood")
 
 
 def main():
@@ -166,6 +204,7 @@ def main():
     parser.add_argument("archive", type=Path)
     parser.add_argument("--output", type=Path, default=Path("browser-results"))
     args = parser.parse_args()
+    print(platform.system(), platform.release(), platform.machine())
     args.output.mkdir(parents=True, exist_ok=True)
     report = {"passed": False, "local_requests": [], "unexpected_requests": [],
               "errors": [], "layouts": [], "sha256": hashlib.sha256(args.archive.read_bytes()).hexdigest()}
@@ -174,6 +213,7 @@ def main():
             root = Path(directory).resolve()
             entry = extract(args.archive, root)
             browser = playwright.chromium.launch(
+                channel="chrome" if os.environ.get("GITHUB_ACTIONS") and not os.environ.get("CHROMIUM_PATH") else None,
                 executable_path=os.environ.get("CHROMIUM_PATH") or None,
                 chromium_sandbox=True, headless=True,
             )

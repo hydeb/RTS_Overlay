@@ -8,7 +8,7 @@ pins = {}
 for line in (Path(__file__).resolve().parents[1] / "tests/requirements.txt").read_text().splitlines():
     if not line or line.startswith("#"):
         continue
-    match = re.fullmatch(r"(playwright|greenlet)==(\d+\.\d+\.\d+) --hash=sha256:[a-f0-9]{64}", line)
+    match = re.fullmatch(r"(playwright|greenlet)==(\d+\.\d+\.\d+)(?: --hash=sha256:[a-f0-9]{64})+", line)
     if not match or match[1] in pins:
         raise SystemExit("Unexpected test requirement. Review pins and scanner together.")
     pins[match[1]] = match[2]
