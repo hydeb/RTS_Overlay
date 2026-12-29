@@ -1,0 +1,43 @@
+name: Offline companion checks
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [security-hardening]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Source, package policy and regression tests
+        run: |
+          set -eu
+          for file in offline/*.js; do node --check "$file"; done
+          node --test tests/*.test.js
+          python3 -B -m unittest discover -s tests -p '*_test.py' -v
+      - name: Check reproducibility and archive integrity
+        run: |
+          set -eu
+          python3 tools/package.py
+          cp dist/RTS-Overlay-Offline.zip "$RUNNER_TEMP/first.zip"
+          python3 tools/package.py
+          cmp "$RUNNER_TEMP/first.zip" dist/RTS-Overlay-Offline.zip
+          cd dist
+          sha256sum -c RTS-Overlay-Offline.zip.sha256
+          unzip -t RTS-Overlay-Offline.zip
+      - name: Install hashed test wheels only
+        run: |
+          /usr/bin/python3.12 -m venv "$RUNNER_TEMP/testenv"
+          "$RUNNER_TEMP/testenv/bin/python" -m pip install --require-hashes --only-binary=:all: -r tests/requirements.txt
+          "$RUNNER_TEMP/testenv/bin/python" -m pip check
+      - name: Run extracted ZIP in offline Chrome
+        env:
+          CHROMIUM_PATH: /usr/bin/google-chrome
+        run: '"$RUNNER_TEMP/testenv/bin/python" tests/browser.py dist/RTS-Overlay-Offline.zip'
+      - name: Check test-only pins with OSV
+        run: python3 -I tools/check_advisories.py
