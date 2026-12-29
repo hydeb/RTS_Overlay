@@ -233,10 +233,11 @@ def main():
             root = Path(directory).resolve()
             entry = extract(args.archive, root)
             browser = playwright.chromium.launch(
-                channel="chrome" if os.environ.get("GITHUB_ACTIONS") and not os.environ.get("CHROMIUM_PATH") else None,
+                channel=os.environ.get("BROWSER_CHANNEL"),
                 executable_path=os.environ.get("CHROMIUM_PATH") or None,
                 chromium_sandbox=True, headless=True,
             )
+            report["channel"] = os.environ.get("BROWSER_CHANNEL","chromium")
             report["chromium"] = browser.version
             context = browser.new_context(offline=True, accept_downloads=True, service_workers="block")
             context.set_default_timeout(10000)
