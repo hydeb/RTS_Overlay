@@ -6,6 +6,8 @@ Based on PR #2 at 419f9cc. The preview reads user-selected visible counters for 
 
 Preview package SHA-256 `c055abc087fe7bdc1fe4e680f29ac0de3ac6a8a04a23873bc02bb25706cc0cef`.
 
+Local verification passed with 48 Node tests, 17 Python checks, repeatable archives and 41 guide round trips. [Initial reports](verification/browser-results.json) from [the first v0.3 run](https://github.com/hydeb/RTS_Overlay/actions/runs/52672433431) match the preview digest. Windows x64 Chrome, Windows ARM Edge and Ubuntu Chrome passed PNG selection, live synthetic stream changes, rejection of a simulated whole-screen source and shutdown. The HUD screenshot comes from Windows x64 using synthetic numbers. That run's Ubuntu Firefox smoke test covered the guide only. See [PR #3 checks](https://github.com/hydeb/RTS_Overlay/pull/3/checks) for the follow-up sample checks in Firefox and Safari. Require separate real-source and accessibility testing.
+
 ## Historical v0.2 preview
 
 The v0.2-team-planning branch starts at af31c6f on PR #1. Keep this branch in draft while the beta is pending. Build from this branch only for preview testing. The new browser storage namespace is separate. The preview introduces manual requests and shared team JSON. No automatic sending, game state access or live synchronization.

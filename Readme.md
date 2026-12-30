@@ -28,6 +28,8 @@ On Windows, compare the hash with the first value in the checksum file. On all s
 
 ## HUD reader · experimental private practice
 
+![HUD reader showing simulated numbers and adjustable counter regions](verification/screenshots/hud-sample.png)
+
 1. In the full guide, click **HUD reader → Try sample**. You should see 18 villagers, 425 food, 120 wood, 63 gold, 200 stone and two idle villagers. The sample is synthetic. Check **Back to guide** to see the readings beside your guide. **Stop & clear** ends the session.
 2. Run a private match in a window. Open the guide in your host browser on the same desktop. Click **Choose game window** and choose only the game. This is the only action that requests screen sharing. macOS may ask for screen recording permission. Decline if you prefer. A browser that cannot verify a single window will stop the stream. Try Chrome or **Open PNG** with a local screenshot up to 16 MiB and 8192 × 4320. A screenshot gives one static reading.
 3. Select a counter, zoom if needed and drag a rectangle around its bright digits in the upper quarter of the picture. Keep the icon and surrounding text outside. Leave room for more digits. Box population and its limit separately, excluding the slash. Choose Villagers only for an actual villager count. Use On food for workers and Food for the stockpile. Repeat for each visible number.

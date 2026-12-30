@@ -138,6 +138,15 @@ def exercise_guide(command, entry, diagnostic, output, report, origin=None):
         el('library').childElementCount === 8 && el('resources').childElementCount === 6 &&
         getComputedStyle(el('resources')).display === 'grid'"""), "Guide scripts or CSS failed to load")
     local_resources()
+    print("Checking generated HUD sample without browser capture permissions", flush=True)
+    click("#hud")
+    click("#hudDemo")
+    check(script("""return Array.from(el('hudValues').querySelectorAll('b'), b=>b.textContent).join(',')
+        === '18,425,120,63,200,2'"""), "Incorrect simulated HUD readings")
+    click("#hudStop")
+    click("#hudDone")
+    check(script("return el('hudBar').hidden && el('hudFrame').width === 0"), "HUD did not clear")
+    report["hud_sample"] = True
     click("#next")
     check(script("return el('stage').textContent.startsWith('Step 2 of')"), "Step did not advance")
     click("#play")

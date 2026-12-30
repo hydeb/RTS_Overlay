@@ -77,6 +77,12 @@ def exercise(entry, output, report):
         command("url", {"url": entry.as_uri()})
         check(script("return get('title').textContent === 'Scout Rush' && get('library').childElementCount === 8"),
               "Starter library failed")
+        script("get('hud').click(); get('hudDemo').click()")
+        check(script("""return Array.from(get('hudValues').querySelectorAll('b'), b=>b.textContent)
+            .join(',') === '18,425,120,63,200,2'"""), "Incorrect simulated HUD readings")
+        script("get('hudStop').click(); get('hudDone').click()")
+        check(script("return get('hudBar').hidden && get('hudFrame').width === 0"), "HUD did not clear")
+        report["hud_sample"] = True
         script("get('next').click(); get('play').click()")
         deadline = monotonic() + 8
         while script("return get('elapsed').textContent") == "00:00":

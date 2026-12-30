@@ -54,3 +54,47 @@ test('worker comparisons never use stockpiles',()=>{
   boxes.set('idle',{value:1});
   assert.match(HudReader.advice(boxes,step),/idle villagers.*On food · 6 of 10/);
 });
+
+function harness(choose) {
+  const previous = globalThis.navigator;
+  Object.defineProperty(globalThis,'navigator',{configurable:true,value:{mediaDevices:{getDisplayMedia:choose}}});
+  globalThis.window={};
+  const element=()=>({append(){},replaceChildren(){},classList:{remove(){}},value:''});
+  const ui=new Proxy({},{get:(target,k)=>target[k]??=element()});
+  HudReader.mount(ui,element);
+  return {ui, close() {
+    delete globalThis.window;
+    Object.defineProperty(globalThis,'navigator',{configurable:true,value:previous});
+  }};
+}
+test('rejects unknown, tab, screen and audio sources, handles chooser denial',async t=>{
+  let permission,stops=0;
+  const {ui,close}=harness(async options=>{
+    assert.equal(options.audio,false);
+    if (permission==='deny') throw Error();
+    const track={getSettings:()=>({displaySurface:permission}),stop:()=>stops++};
+    return {getTracks:()=>permission==='audio'?[track,track]:[track],getVideoTracks:()=>[track]};
+  });
+  t.after(close);
+  for (permission of [undefined,'browser','monitor','audio']) {
+    await ui.hudStart.onclick();
+    assert.match(ui.hudNotice.textContent,/Could not confirm/);
+  }
+  assert.equal(stops,5);
+  permission='deny';
+  await ui.hudStart.onclick();
+  assert.match(ui.hudNotice.textContent,/cancelled/);
+  assert.equal(ui.hudBar.hidden,true);
+});
+test('Stop invalidates a pending request and releases its late stream',async t=>{
+  let resolve,stopped=false;
+  const {ui,close}=harness(()=>new Promise(r=>resolve=r));
+  t.after(close);
+  const pending=ui.hudStart.onclick();
+  ui.hudStop.onclick();
+  resolve({getTracks:()=>[{stop(){stopped=true;}}]});
+  await pending;
+  assert.equal(stopped,true);
+  assert.equal(ui.hudSetup.hidden,true);
+  assert.equal(ui.hudFrame.width,0);
+});
