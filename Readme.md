@@ -1,6 +1,6 @@
-# RTS Overlay for Age of Empires II · v0.2 preview
+# RTS Overlay for Age of Empires II · v0.3 preview
 
-**Development branch only.** The [pending beta](https://github.com/hydeb/RTS_Overlay/pull/1) is separate. The guide and editing screenshots show the earlier beta. The team and command screenshots show this preview.
+**Experimental branch only.** [HUD reader instructions](#hud-reader--experimental-private-practice). The [pending beta](https://github.com/hydeb/RTS_Overlay/pull/1) is separate. The guide and editing screenshots show the earlier beta. The team and command screenshots show v0.2.
 
 Practice a build order alongside **Age of Empires II: Definitive Edition**. Follow the next villager assignment, compare your pace with the target time, and edit the plan mid-match without restarting the clock.
 
@@ -12,7 +12,7 @@ RTS Overlay runs locally in your browser. It has no account, game integration or
 
 ## Install
 
-1. Use [Build from source](#build-from-source) on the v0.2-team-planning branch or use the matching preview ZIP. The preview uses its own browser storage. Keep the beta in a separate folder. If using a renamed ZIP, compare its SHA-256 directly with the preview digest.
+1. Use [Build from source](#build-from-source) on the v0.3-hud-reader branch or use the matching preview ZIP. The preview uses its own browser storage, separate from v0.2. Keep the beta in a separate folder. If using a renamed ZIP, compare its SHA-256 directly with the preview digest.
 2. Verify the ZIP before extracting it. Keep the files together in a new folder. **Do not install anything in Steam or the AoE2 directory.**
 3. Open the extracted `index.html` in an updated browser. You should see **Scout Rush** and seven other guides. If you see a blank page, check that the whole ZIP was extracted. Keep browser and operating system security settings enabled.
 
@@ -25,6 +25,16 @@ RTS Overlay runs locally in your browser. It has no account, game integration or
 On Windows, compare the hash with the first value in the checksum file. On all systems, compare with the [reviewed digest](DEVELOPMENT_STATUS.md) and stop on a mismatch. The preview ZIP is unsigned.
 
 **Upgrading?** Before moving folders, use **Back up** in the old guide. Open the new version, click **Restore**, review the list, then select **Add to library**. Matching names are skipped. Transfer preferences separately with **Settings → Export settings**. Browser storage can be temporary, so keep the backups.
+
+## HUD reader · experimental private practice
+
+1. In the full guide, click **HUD reader → Try sample**. You should see 18 villagers, 425 food, 120 wood, 63 gold, 200 stone and two idle villagers. The sample is synthetic. Check **Back to guide** to see the readings beside your guide. **Stop & clear** ends the session.
+2. Run a private match in a window. Open the guide in your host browser on the same desktop. Click **Choose game window** and choose only the game. This is the only action that requests screen sharing. macOS may ask for screen recording permission. Decline if you prefer. A browser that cannot verify a single window will stop the stream. Try Chrome or **Open PNG** with a local screenshot up to 16 MiB and 8192 × 4320. A screenshot gives one static reading.
+3. Select a counter, zoom if needed and drag a rectangle around its bright digits in the upper quarter of the picture. Keep the icon and surrounding text outside. Leave room for more digits. Box population and its limit separately, excluding the slash. Choose Villagers only for an actual villager count. Use On food for workers and Food for the stockpile. Repeat for each visible number.
+4. Check readings against the game. Raise the brightness cutoff to exclude texture or separate touching digits. Lower it for faint digits. **Freeze counter** holds a sample for correction while live scanning continues. Enter the digits shown and select **Learn digits**. Training lasts until you change sources or stop. A dash means unavailable, ambiguous or waiting for agreement. An incorrect reading can still look plausible.
+5. Click **Back to guide** and keep the browser open. The counter strip follows the panel into Compact or a floating window. The reader can flag idle villagers, low housing space and differences from the current build's worker targets. It never advances steps, changes timing, sends chat or controls the game. If you change the HUD layout or start another match, stop and recalibrate.
+
+The selected window can contain private content. The browser receives its video without audio. Calibration displays the top quarter. The app keeps no recording or saved calibration and sends no images anywhere. Avoid opening personal information in the shared window. Stop before leaving the match. A minimized game, tab throttling, capture restrictions or missing counters can interrupt readings. Browser tests use synthetic pixels. Verify this on your own system before relying on it. Keep this experiment out of competitive play.
 
 ## Team planning
 

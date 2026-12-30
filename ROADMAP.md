@@ -15,3 +15,7 @@ Eight original guides now include Arena and Black Forest team drills. Two to fou
 ## v0.2 in development
 
 The first preview covers local team plans, manual ally requests and offline file exchange. Next, verify the catalog in private skirmishes and test handoffs between Safari and Windows with the same plan. Keep this work out of the v0.1.0-beta release.
+
+## v0.3 experimental
+
+Private-practice HUD reading starts with explicitly selected visible counters, session-only calibration and local comparisons. Next collect accuracy and performance measurements with consenting testers, especially on Apple Silicon. Keep game control and automated inputs outside this app.

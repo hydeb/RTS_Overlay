@@ -74,7 +74,7 @@
   }
   ui.close.onclick = () => ui.dialog.close();
 
-  const prefix = 'rts.offline.v02.';
+  const prefix = 'rts.offline.v03.';
   const stringify = JSON.stringify;
   function notice(text) { ui.message.textContent = text; }
   function read(key, fallback, validate, limit = 4096) {
@@ -286,6 +286,7 @@
   }
   function render() {
     const s = steps()[step], n = steps().length;
+    reader.update(finished ? null : s);
     ui.stage.textContent = finished ? 'Practice complete' : 'Step ' + (step+1) + ' of ' + n + (s.time ? '   /   ' + s.time : '');
     ui.age.textContent = ['','Dark Age','Feudal Age','Castle Age','Imperial Age'][s.age] || '';
     const delta = splits.get(step);
@@ -1009,6 +1010,7 @@
       win.addEventListener('pagehide',() => { if (child === win) restore(); },{once:true});
     } catch { if (child) child.close(); restore(); compact(); }
   };
+  const reader = HudReader.mount(ui,el);
   select(active);
   apply();
 })();

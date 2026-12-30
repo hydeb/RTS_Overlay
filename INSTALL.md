@@ -1,6 +1,6 @@
 # RTS Overlay · Offline AoE2 practice guide
 
-This is the v0.2 preview. Extract it in a separate folder. Its browser storage is separate from the beta. Use a current browser with its security protections enabled. No installation, login, game connection, extension or administrator rights are needed.
+This is the v0.3 preview. Extract it in a separate folder. Its browser storage is separate from the beta. Use a current browser with its security protections enabled. No installation, login, game connection, extension or administrator rights are needed.
 
 ## Open the guide
 
@@ -8,6 +8,16 @@ This is the v0.2 preview. Extract it in a separate folder. Its browser storage i
 2. Extract the entire ZIP into a new folder. Use Extract All on Windows, Archive Utility on macOS or your archive manager on Linux. Keep the files together. In a source checkout the equivalent folder is `offline/`.
 3. Open `index.html` from that folder in a current Chrome or Edge browser. Safari and Firefox are experimental. If the page cannot load its local scripts, try another updated browser. Do not relax file access or browser policies.
 4. Select a guide. Search accepts map, civilization, difficulty, role and team size. Use the star for favorites. Resource values represent workers, with builders separate. Timings and allocations are illustrative and may need adjustment for balance changes or different starting conditions.
+
+## HUD reader · experimental private practice
+
+1. In the full guide, click **HUD reader → Try sample**. You should see 18 villagers, 425 food, 120 wood, 63 gold, 200 stone and two idle villagers. The sample is synthetic. Check **Back to guide** to see the readings beside your guide. **Stop & clear** ends the session.
+2. Run a private match in a window. Open the guide in your host browser on the same desktop. Click **Choose game window** and choose only the game. This is the only action that requests screen sharing. macOS may ask for screen recording permission. Decline if you prefer. A browser that cannot verify a single window will stop the stream. Try Chrome or **Open PNG** with a local screenshot up to 16 MiB and 8192 × 4320. A screenshot gives one static reading.
+3. Select a counter, zoom if needed and drag a rectangle around its bright digits in the upper quarter of the picture. Keep the icon and surrounding text outside. Leave room for more digits. Box population and its limit separately, excluding the slash. Choose Villagers only for an actual villager count. Use On food for workers and Food for the stockpile. Repeat for each visible number.
+4. Check readings against the game. Raise the brightness cutoff to exclude texture or separate touching digits. Lower it for faint digits. **Freeze counter** holds a sample for correction while live scanning continues. Enter the digits shown and select **Learn digits**. Training lasts until you change sources or stop. A dash means unavailable, ambiguous or waiting for agreement. An incorrect reading can still look plausible.
+5. Click **Back to guide** and keep the browser open. The counter strip follows the panel into Compact or a floating window. The reader can flag idle villagers, low housing space and differences from the current build's worker targets. It never advances steps, changes timing, sends chat or controls the game. If you change the HUD layout or start another match, stop and recalibrate.
+
+The selected window can contain private content. The browser receives its video without audio. Calibration displays the top quarter. The app keeps no recording or saved calibration and sends no images anywhere. Avoid opening personal information in the shared window. Stop before leaving the match. A minimized game, tab throttling, capture restrictions or missing counters can interrupt readings. Browser tests use synthetic pixels. Verify this on your own system before relying on it. Keep this experiment out of competitive play.
 
 ## Practice
 

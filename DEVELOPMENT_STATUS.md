@@ -1,6 +1,12 @@
 # Engineering handoff · 2026-12-29
 
-## v0.2 preview · separate from beta
+## v0.3 HUD preview · separate from earlier drafts
+
+Based on PR #2 at 419f9cc. The preview reads user-selected visible counters for private practice. See [reader acceptance](TEST_PLAN.md#v03-reader-acceptance). The next verification is a private match on the M2 with real game pixels and a comparison against Windows. Check screen-sharing shutdown and unreadable frames. No verified real-match accuracy or platform coverage is implied by the synthetic tests.
+
+Preview package SHA-256 `c055abc087fe7bdc1fe4e680f29ac0de3ac6a8a04a23873bc02bb25706cc0cef`.
+
+## Historical v0.2 preview
 
 The v0.2-team-planning branch starts at af31c6f on PR #1. Keep this branch in draft while the beta is pending. Build from this branch only for preview testing. The new browser storage namespace is separate. The preview introduces manual requests and shared team JSON. No automatic sending, game state access or live synchronization.
 
@@ -8,7 +14,7 @@ RTS-Overlay-Offline.zip SHA-256 `33feedb8a230e8ae3b63dfcd4fbee2e196bc8382b210525
 
 ### Preview verification
 
-- [Nine browser reports](verification/browser-results.json) from the [first preview run](https://github.com/hydeb/RTS_Overlay/actions/runs/52628477483) match the ZIP above. Team file review, import, pinning and Compact passed in Chrome on Intel macOS 15.8.3 and 26.7.3, Windows Server 2025 and Ubuntu, plus Edge on Windows 11 ARM. The new screenshots in the README come from that Windows Server Chrome job. Firefox on Ubuntu ran its existing smoke test only.
+- [Nine browser reports](verification/v02-browser-results.json) from the [first preview run](https://github.com/hydeb/RTS_Overlay/actions/runs/52628477483) match the ZIP above. Team file review, import, pinning and Compact passed in Chrome on Intel macOS 15.8.3 and 26.7.3, Windows Server 2025 and Ubuntu, plus Edge on Windows 11 ARM. The new screenshots in the README come from that Windows Server Chrome job. Firefox on Ubuntu ran its existing smoke test only.
 - Safari 27.2 on both Intel Macs passed Compact plan save, command search and pinning with the timer paused. The driver used loopback. Local launch and storage recovery used separate instrumented copies. Apple Silicon 15.8, 26 and 27 remained unverified at capture. Do not infer a pass from runner labels or Intel results.
 - Local checks passed with Node 24.24.0 (42 tests), Python 3.12.16 (17 checks), 41 round-tripped community builds and repeatable package bytes. The follow-up tests cover superseded reads, malformed UTF-8 and live PiP team controls. See the latest PR checks for the extended suite.
 

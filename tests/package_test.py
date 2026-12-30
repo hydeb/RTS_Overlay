@@ -14,7 +14,7 @@ spec = importlib.util.spec_from_file_location(
 packager = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(packager)
 
-WEB = {"app.js", "crest.svg", "guides.js", "team.js", "index.html", "landscape.svg",
+WEB = {"app.js", "crest.svg", "guides.js", "team.js", "digits.js", "reader.js", "index.html", "landscape.svg",
        "orders.js", "session.js", "style.css"}
 DOCS = {"FORMAT.md", "INSTALL.md", "LICENSE"}
 

@@ -256,3 +256,24 @@ dialog summary{cursor:pointer;color:var(--accent);margin-bottom:12px}
  nav button{padding:3px}
 }
 .briefNotes{white-space:pre-wrap;margin-top:12px}
+
+/* The reader stays in the main window. Only verified numeric fields move with the guide. */
+#reader{max-width:1240px;width:94%;margin:20px auto;padding:20px;background:var(--base);border:1px solid var(--line);border-radius:14px}
+#reader .intro,#reader .hint,#hudNotice,#hudHelp{margin:10px 0;text-align:left;max-width:90ch}
+#hudNotice,#hudRead{color:var(--green)}
+#hudHelp{color:var(--accent)}
+#reader .row,.hudTools,#hudTraining,#hudValues{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.hudTools,#hudTraining{margin:12px 0}
+#reader label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+#hudViewport{max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:8px;background:#080d11}
+#hudFrame{width:100%;display:block;cursor:crosshair;touch-action:none}
+#hudFrame.zoom{width:200%}
+#hudCrop{border:1px solid var(--line);border-radius:5px;background:#080d11}
+#hudBar{margin:10px 0 0;padding:10px;border-radius:8px;background:var(--surface)}
+#hudBar .row{flex-wrap:wrap}
+#hudValues{gap:6px;margin-top:6px}
+#hudValues span{background:var(--base);font-size:13px;padding:4px 8px;border-radius:4px;font-variant-numeric:tabular-nums}
+#hudValues b{margin-left:6px;color:var(--green)}
+#hudAdvice{display:block;color:var(--accent);margin-top:5px}
+.compact #reader{display:none}
+@media print{#reader{display:none}}

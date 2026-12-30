@@ -126,7 +126,7 @@ test('import, inert markup, duplicate handling, search and saved library reload'
   assert.match(reloaded.ui.library.textContent,/No matching/);
 });
 test('corrupt or unavailable storage leaves starter builds and editor usable', () => {
-  for (const storage of [new Map([['rts.offline.v02.library','{']]),
+  for (const storage of [new Map([['rts.offline.v03.library','{']]),
     {get(){throw Error();},set(){throw Error();}}]) {
     const {ui} = open(storage);
     assert.match(ui.message.textContent,/could not be loaded/);
@@ -141,21 +141,21 @@ test('corrupt or unavailable storage leaves starter builds and editor usable', (
   }
 });
 test('a malformed library survives subsequent session-only saves', () => {
-  const storage = new Map([['rts.offline.v02.library','{']]);
+  const storage = new Map([['rts.offline.v03.library','{']]);
   const {ui} = open(storage);
   ui.new.click();
   ui.body.find('button','Save build').click();
-  assert.equal(storage.get('rts.offline.v02.library'),'{');
+  assert.equal(storage.get('rts.offline.v03.library'),'{');
   assert.equal(ui.title.textContent,'New strategy');
   assert.match(ui.message.textContent,/session only/i);
 });
 test('an edit from a stale tab never overwrites a newer saved collection', () => {
   const storage = new Map();
   const tab = open(storage);
-  storage.set('rts.offline.v02.library','[]');
+  storage.set('rts.offline.v03.library','[]');
   tab.ui.new.click();
   tab.ui.body.find('button','Save build').click();
-  assert.equal(storage.get('rts.offline.v02.library'),'[]');
+  assert.equal(storage.get('rts.offline.v03.library'),'[]');
   assert.match(tab.ui.message.textContent,/session only/i);
 });
 test('manual entry comparison remains fixed as the timer advances and settings change', () => {
@@ -185,13 +185,13 @@ test('library restore is validated, previewed, merged without replacement and pe
   ui.body.find('button','Add to library').click();
   await restore([{...g,author:'different'},{...g,name:'B'}]);
   ui.body.find('button','Add to library').click();
-  const rows = JSON.parse(storage.get('rts.offline.v02.library'));
+  const rows = JSON.parse(storage.get('rts.offline.v03.library'));
   assert.equal(rows[0].author,'');
   assert.equal(rows.length,2);
   assert.equal(ui.backup.disabled,false);
 });
 test('a new starter name cannot hide or replace a saved custom build', () => {
-  const key = 'rts.offline.v02.library';
+  const key = 'rts.offline.v03.library';
   const saved = JSON.stringify([{name:'Relic Escort',build_order:[
     {age:1,villager_count:3,resources:{wood:3,food:0,stone:0,gold:0},notes:['Existing']},
   ]}]);
@@ -212,7 +212,7 @@ test('history averages manual entries only, drops retraced steps and resets on a
   ui.sequence.children.at(-1).firstChild.click();
   ui.next.click();
   assert.match(ui.comparison.textContent,/1 manual target · Average/);
-  const entry = JSON.parse(storage.get('rts.offline.v02.runs'))[0];
+  const entry = JSON.parse(storage.get('rts.offline.v03.runs'))[0];
   assert.equal(entry.samples,1);
   assert.ok(entry.meanError > 1);
   ui.reset.click();
@@ -264,7 +264,7 @@ test('live starter copy and custom edit keep running time, step, split and pause
   assert.equal(ui.comparison.textContent,split);
   assert.equal(ui.elapsed.textContent,'00:48');
   assert.equal(ui.play.title,'Start timer');
-  const saved = JSON.parse(storage.get('rts.offline.v02.library'));
+  const saved = JSON.parse(storage.get('rts.offline.v03.library'));
   assert.equal(saved.length,1);
   assert.deepEqual(Object.keys(saved[0].build_order[2]).sort(),['age','notes','resources','time','villager_count']);
   ui.library.children[0].firstChild.click();
@@ -398,7 +398,7 @@ test('review is explicit, stale reads cannot replace another draft and invalid U
   ui.team.click();
   teamField(ui,'Rally point').value = 'Hill';
   ui.body.find('button','Save plan').click();
-  const key = 'rts.offline.v02.team';
+  const key = 'rts.offline.v03.team';
   const saved = storage.get(key);
   const other = JSON.stringify({...JSON.parse(saved),rally:'River'});
   ui.team.click();

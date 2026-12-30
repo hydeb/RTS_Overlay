@@ -40,3 +40,9 @@ An edit carries the original row indices in a temporary parallel array through i
 The standalone team.js catalog maps fixed numeric requests to display text. The player enters the roster and target. The picker excludes known allies. The team parser reuses the build parser's structural and text checks. app.js renders drafts and imported previews with the existing dialog, also in the floating panel. Only an explicit save or import replaces the plan. The countdown reads the existing clock. A local pin is independent of the shared file.
 
 The preview has a separate rts.offline.v02. storage prefix. No automatic migration or new dependency, permission, service or game integration is needed. Use existing library and settings exports to transfer selected data.
+
+## Decision · optional visible counter recognition for v0.3
+
+Use a browser-selected video-only window via getDisplayMedia or a local PNG. No new dependency, service, game API, game process access, input automation, browser extension or CSP relaxation. Window permission is optional and scoped to a session. Browsers that cannot attest to window capture can use screenshots. Keep the existing manual guide usable without permissions.
+
+reader.js owns the session, user boxes, preview and estimates. digits.js segments bright pixels and compares normalized glyphs against locally rendered fonts and optional labeled examples. The guide passes the current build step to the reader. No reading writes to the build, clock, team or settings. Preview storage uses rts.offline.v03. Independently test visual recognition on real HUD layouts. The synthetic sample only verifies the pipeline.

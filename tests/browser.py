@@ -97,6 +97,94 @@ def capture(page, output, report, width, height):
     check(size["content"] <= size["viewport"] + 1, f"Horizontal overflow at {width}px")
 
 
+def check_hud(page, output, report):
+    """Exercise only synthetic pixels. Never request desktop permissions on CI."""
+    print("Testing opt-in HUD reader with synthetic counters", flush=True)
+    page.locator("#next").click()
+    page.locator("#plus").click()
+    before = page.locator("#elapsed").inner_text()
+    page.locator("#hud").click()
+    page.locator("#hudDemo").click()
+    expect(page.locator("#hudValues b")).to_have_text(["18", "425", "120", "63", "200", "2"])
+    expect(page.locator("#hudAdvice")).to_contain_text("idle villagers")
+    page.locator("#reader").screenshot(path=output / "hud-sample.png", animations="disabled")
+    page.locator("#hudField").select_option("food")
+    page.locator("#hudFreeze").click()
+    page.locator("#hudDigits").fill("42")
+    page.locator("#hudTeach").click()
+    expect(page.locator("#hudHelp")).to_contain_text("Check the digits")
+    page.locator("#hudDigits").fill("425")
+    page.locator("#hudTeach").click()
+    expect(page.locator("#hudHelp")).to_contain_text("Learned")
+    page.locator("#hudStop").click()
+    expect(page.locator("#hudBar")).to_be_hidden()
+    check(page.evaluate("localStorage.length === 0"), "Reader persisted calibration")
+    page.locator("#hudFile").set_input_files(
+        {"name": "wrong.png", "mimeType": "image/png", "buffer": b"not an image"})
+    expect(page.locator("#hudNotice")).to_contain_text("valid PNG")
+
+    # A real canvas/video stream in a disposable profile, with a stub chooser.
+    page.evaluate("""() => {
+        const c = document.createElement('canvas');
+        c.width = 960; c.height = 480;
+        const ctx = c.getContext('2d');
+        window.paint = n => {
+            ctx.fillStyle = '#111'; ctx.fillRect(0,0,960,480);
+            ctx.fillStyle = '#fff'; ctx.font = '700 28px Arial';
+            ctx.fillText('1',24,84); ctx.fillText(n,44,84);
+        };
+        paint('8');
+        window.demoCanvas = c;
+        window.kind = 'monitor';
+        Object.defineProperty(navigator.mediaDevices, 'getDisplayMedia', {configurable:true, value:async opts=>{
+            window.options = opts;
+            const s = c.captureStream(5);
+            window.fakeTrack = s.getVideoTracks()[0];
+            fakeTrack.getSettings = () => ({displaySurface:kind});
+            return s;
+        }});
+    }""")
+
+    def select_region():
+        frame = page.locator("#hudFrame")
+        frame.scroll_into_view_if_needed()
+        rect = frame.bounding_box()
+        page.mouse.move(rect["x"] + rect["width"] * .017, rect["y"] + rect["height"] * .38)
+        page.mouse.down()
+        page.mouse.move(rect["x"] + rect["width"] * .12, rect["y"] + rect["height"] * .83)
+        page.mouse.up()
+
+    page.evaluate("""async () => {
+        const file = new File([await new Promise(r=>demoCanvas.toBlob(r))],'demo.png',{type:'image/png'});
+        const dt=new DataTransfer(); dt.items.add(file);
+        const field=document.querySelector('#hudFile'); field.files=dt.files;
+        field.dispatchEvent(new Event('change'));
+    }""")
+    expect(page.locator("#hudNotice")).to_contain_text("snapshot")
+    select_region()
+    expect(page.locator("#hudValues b")).to_have_text("18")
+    page.locator("#hudStart").click()
+    expect(page.locator("#hudNotice")).to_contain_text("Could not confirm")
+    check(page.evaluate("fakeTrack.readyState==='ended' && options.audio===false"), "Monitor was not rejected")
+    page.evaluate("window.kind='window'; window.pulse=setInterval(()=>paint(window.lastDigit || '8'), 160)")
+    page.locator("#hudStart").click()
+    expect(page.locator("#hudNotice")).to_contain_text("Window · estimated")
+    select_region()
+    expect(page.locator("#hudValues b")).to_have_text("18", timeout=10000)
+    page.locator("#hudDone").click()
+    page.evaluate("window.lastDigit='2'")
+    expect(page.locator("#hudValues b")).to_have_text("12", timeout=10000)
+    page.locator("#hudOff").click()
+    check(page.evaluate("""() => {
+        clearInterval(pulse);
+        return fakeTrack.readyState==='ended' && document.querySelector('#hudFrame').width===0;
+    }"""), "Capture was not cleared")
+    expect(page.locator("#stage")).to_contain_text("Step 2")
+    expect(page.locator("#elapsed")).to_have_text(before)
+    report["synthetic_hud"] = True
+    page.reload()
+
+
 def exercise(page, entry, output, report):
     # Legacy deep-link parameters must never start an API lookup.
     print("Opening extracted entry", flush=True)
@@ -118,6 +206,7 @@ def exercise(page, entry, output, report):
         capture(page, output, report, width, height)
     page.set_viewport_size({"width": 1280, "height": 800})
 
+    check_hud(page, output, report)
     page.locator("#compact").click()
     expect(page.locator("#restore")).to_be_visible()
     report["compact_width"] = page.locator("#panel").evaluate("e => e.clientWidth")

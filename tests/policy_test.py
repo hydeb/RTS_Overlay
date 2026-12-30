@@ -17,7 +17,7 @@ class Policy(unittest.TestCase):
         self.assertLess(html.index('Content-Security-Policy'), html.index('<script'))
         self.assertNotRegex(html, r'unsafe-|\son\w+=|<iframe|<base|<form')
         self.assertEqual(sorted(re.findall(r'(?:src|href)="([^"]+)"', html)),
-                         sorted(['crest.svg']*2 + ['orders.js','guides.js','team.js','session.js','app.js','style.css']))
+                         sorted(['crest.svg']*2 + ['orders.js','guides.js','team.js','digits.js','reader.js','session.js','app.js','style.css']))
         ids = re.findall(r'\bid="([^"]+)"', html)
         self.assertEqual(len(ids), len(set(ids)))
         used = set(re.findall(r'\bui\.(\w+)', (OFFLINE / 'app.js').read_text()))
@@ -39,7 +39,7 @@ class Policy(unittest.TestCase):
 
     def test_no_runtime_dependency_manifests(self):
         self.assertEqual({x.name for x in OFFLINE.iterdir()},
-                         {'index.html','app.js','orders.js','session.js','guides.js','team.js',
+                         {'index.html','app.js','orders.js','session.js','guides.js','team.js','digits.js','reader.js',
                           'crest.svg','landscape.svg','style.css'})
 
     def test_common_credential_patterns(self):

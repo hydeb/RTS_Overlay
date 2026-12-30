@@ -8,7 +8,7 @@ import secrets
 import subprocess
 from threading import Event, Lock, Thread
 
-ASSETS = ("index.html", "app.js", "orders.js", "guides.js", "team.js", "session.js",
+ASSETS = ("index.html", "app.js", "orders.js", "guides.js", "team.js", "digits.js", "reader.js", "session.js",
           "style.css", "crest.svg", "landscape.svg")
 EXTRA = ("Mac-Check.html", "check.css", "check.js")
 MIME = {".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml"}

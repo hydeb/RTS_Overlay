@@ -5,22 +5,58 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; font-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>RTS Overlay · v0.2 preview · AoE II</title>
+<title>RTS Overlay · v0.3 preview · AoE II</title>
 <link rel="icon" href="crest.svg">
 <link rel="stylesheet" href="style.css">
 <script defer src="orders.js"></script>
 <script defer src="guides.js"></script>
 <script defer src="team.js"></script>
 <script defer src="session.js"></script>
+<script defer src="digits.js"></script>
+<script defer src="reader.js"></script>
 <script defer src="app.js"></script>
 </head>
 <body>
 <header>
   <div class="brand"><img src="crest.svg" alt="" width="36" height="40"> RTS Overlay</div>
-  <span class="edition">AoE II · v0.2 preview</span>
+  <span class="edition">AoE II · v0.3 preview</span>
   <nav><button id="browse">Builds</button><button id="commands" data-icon="bow">AI commands</button><button id="team" data-icon="villagers">Team</button><button id="history" data-icon="clock">Practice</button><button id="settings" data-icon="settings">Settings</button></nav>
 </header>
 <div id="message" role="status"></div>
+<section id="reader" hidden aria-labelledby="hudTitle">
+  <div class="row"><h2 id="hudTitle">HUD reader</h2><button id="hudDone" class="small">Back to guide</button></div>
+  <p class="intro">Private practice · Share only the game window. The browser receives that window without audio. Numbers are read locally from the top quarter. No upload or recording.</p>
+  <div class="actions">
+    <button class="primary" id="hudStart">Choose game window</button>
+    <button id="hudOpen">Open PNG</button>
+    <input type="file" accept="image/png" id="hudFile" hidden>
+    <button id="hudDemo">Try sample</button>
+    <button id="hudStop" hidden>Stop &amp; clear</button>
+  </div>
+  <p id="hudNotice" role="status"></p>
+  <div id="hudSetup" hidden>
+    <div class="hudTools">
+      <label>Counter<select id="hudField"></select></label>
+      <label>Brightness cutoff<input type="range" id="hudLight" min="70" max="245" value="160" step="5"></label>
+      <button id="hudZoom" class="small">Zoom in</button>
+      <button id="hudRemove" class="small">Remove counter</button>
+    </div>
+    <p class="intro">Choose a counter, then drag a box around its digits. Leave space for the value to grow. Exclude icons, slashes and nearby numbers. Repeat for each counter.</p>
+    <div id="hudViewport"><canvas id="hudFrame" aria-label="Top quarter of source for counter selection"></canvas></div>
+    <div class="hudTools">
+      <canvas id="hudCrop" width="150" height="52" aria-label="Selected counter"></canvas>
+      <strong id="hudRead"></strong>
+      <button id="hudFreeze" class="small">Freeze counter</button>
+    </div>
+    <div id="hudTraining" hidden>
+      <label>Digits in frozen sample<input id="hudDigits" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+      <button id="hudTeach" class="small">Learn digits</button>
+      <button id="hudCancel" class="small">Cancel</button>
+    </div>
+    <p id="hudHelp" role="status"></p>
+    <p class="hint">Check every reading. A dash means uncertain. If digits touch, raise the cutoff. Freeze a clear sample to teach the reader your font. Stop clears all counters and learned digits. Back to guide keeps the reader active.</p>
+  </div>
+</section>
 <div id="layout">
 <aside>
   <div class="row"><h2>Build orders</h2><button id="new" class="small" data-icon="plus">New</button></div>
@@ -44,6 +80,7 @@
     <div class="actions">
       <button class="primary" id="overlay" data-icon="pip">Open overlay</button>
       <button id="compact">Compact</button>
+      <button id="hud">HUD reader</button>
       <button id="edit" data-icon="edit">Edit</button>
       <button id="export" data-icon="download">Export</button>
       <button id="remove" hidden>Delete</button>
@@ -62,6 +99,11 @@
       </div>
       <button id="rallyRow" class="brief" hidden><strong id="rallyClock"></strong><span id="rallyText"></span></button>
       <div id="pinRow" class="brief" hidden><span id="pinText"></span><button class="small" id="unpin">Unpin</button></div>
+      <div id="hudBar" hidden>
+        <div class="row"><strong class="eyebrow" id="hudMode"></strong><button class="small" id="hudOff">Stop &amp; clear</button></div>
+        <div id="hudValues"></div>
+        <small id="hudAdvice"></small>
+      </div>
       <progress id="progress" max="1" value="0" aria-label="Guide completion"></progress>
       <div class="row current"><div class="eyebrow" id="stage"></div><span id="age"></span></div>
       <small id="comparison"></small>

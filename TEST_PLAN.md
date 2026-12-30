@@ -15,7 +15,7 @@ cmp first.zip dist/RTS-Overlay-Offline.zip
 (cd dist && sha256sum -c RTS-Overlay-Offline.zip.sha256)
 ```
 
-On macOS use `shasum -a 256 -c`. On Windows compare `Get-FileHash` with the receipt and compare both builds. The candidate test compares a fresh in-memory build with the SHA-256 in DEVELOPMENT_STATUS.md and checks the digests in verification/browser-results.json. On a payload change rebuild first, update that digest and remove stale evidence before recapture. A missing platform result remains a promotion blocker. The package writes a ZIP of 12 text payloads plus SHA256SUMS and SBOM.spdx.json. It normalizes CRLF, orders paths, pins file mode and timestamps and stores entries without compression. SPDX 2.3 includes file hashes and a fixed source epoch. Extract into an empty directory and verify the internal manifest there. Require the same digest from another reviewed build. No signature or independent attestation accompanies this preview.
+On macOS use `shasum -a 256 -c`. On Windows compare `Get-FileHash` with the receipt and compare both builds. The candidate test compares a fresh in-memory build with the SHA-256 in DEVELOPMENT_STATUS.md and checks the digests in verification/browser-results.json. On a payload change rebuild first, update that digest and remove stale evidence before recapture. A missing platform result remains a promotion blocker. The package writes a ZIP of 14 text payloads plus SHA256SUMS and SBOM.spdx.json. It normalizes CRLF, orders paths, pins file mode and timestamps and stores entries without compression. SPDX 2.3 includes file hashes and a fixed source epoch. Extract into an empty directory and verify the internal manifest there. Require the same digest from another reviewed build. No signature or independent attestation accompanies this preview.
 
 Optional interchange regression from a separate local copy of [RTS Builds at 59f4434](https://github.com/CraftySalamander/rtsbuilds/tree/59f443475d6639709a0711602276b4aea47ccf60/docs/api/builds/aoe2) uses `node tools/check_corpus.js /path/to/rtsbuilds/docs/api/builds/aoe2`. Do not run community code. Check field preservation, times in seconds, resource counts and normalized JSON equality. Keep community content outside the distribution.
 
@@ -83,7 +83,7 @@ The runtime has no third-party package graph. The policy suite checks known HTML
 1. On Apple Silicon and Windows 11, verify signatures or trusted checksums, extract, disable connectivity and open in a clean profile. Repeat connected with browser developer tools recording requests. Watch for any attempt outside the package. Test blocked storage, invalid UTF-8, repeated import and recovery via exported builds. Compare memory and CPU while paused and running over 30 minutes.
 2. Verify keyboard-only navigation, clear focus indicators, screen reader names, dark themes, high contrast, 200% zoom and reduced motion. Check the smallest compact setting, 125–200% DPI, Retina, multiple monitors, PiP close and restore and a monitor disconnect. Verify readable allocation and age changes.
 3. Try casual borderless play on Windows and under CrossOver, Wine or Parallels on macOS where available. Verify no key handling while the game has focus. Check background timing, pause, sleep and return to the guide. Do not test in a tournament or change anti-cheat settings.
-4. Block promotion for unresolved serious findings, inconsistent hashes, unexpected network use, permission prompts, unsafe markup rendering, failed tests, broken primary workflows or missing required platform evidence.
+4. Block promotion for unresolved serious findings, inconsistent hashes, unexpected network use, unexpected permission prompts, unsafe markup rendering, failed tests, broken primary workflows or missing required platform evidence.
 
 ## In-match edits
 
@@ -97,3 +97,9 @@ The Chromium CI job edits a running guide in Document PiP when supported. Firefo
 2. Export the draft and review it in a separate browser. Try invalid UTF-8, duplicate keys, an allied target and cancel before accepting a valid plan. Check that builds and elapsed time survive. Verify local names and notes are included only in the team export.
 3. Open the briefing and command center in Compact and a floating panel where available. Check keyboard focus, narrow screens, blocked storage and reloading. Confirm the beta profile is untouched.
 4. In a private Steam DE match verify actual ally recipients, numeric requests and flare requirements for each supported AI version. Record observed responses separately. A successful browser test only validates the displayed requests.
+
+## v0.3 reader acceptance
+
+- The Chromium suite uses a synthetic PNG and a canvas stream with a mock chooser. Check the six sample readings, correction, live changes, rejected screen source, track shutdown, no calibration writes, and unchanged guide progress. No CI job should open a real desktop chooser.
+- On an M2 and on Windows, verify starting the guide never prompts for capture. Decline sharing, then explicitly select a private game window. Confirm only that window, no audio, and immediate release via browser Stop, app Stop, reload and closing the source.
+- Compare stockpiles, worker counts and idle readings manually at multiple HUD scales over a practice game. Record errors, unreadable numbers, minimized or frozen frames, CPU and memory use. Test resizing, switching Spaces and stopping from PiP. No supported accuracy claim until real-match measurements exist. Test screenshot fallback in Safari.

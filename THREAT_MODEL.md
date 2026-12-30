@@ -8,7 +8,7 @@ Protect the integrity of the instructions and timer, availability while playing,
 
 1. **Distribution.** A maintainer reviews a specific commit. A builder turns an explicit set of files into a ZIP. The user verifies the archive against an independently trusted digest before opening it. Treat every PR, build log, downloaded file and CI artifact as untrusted until reviewed.
 2. **Input.** A friend, external strategy site or local editor supplies JSON. File readers and browser storage cross the same trust boundary. Decoding JSON does not establish authenticity or safety. Validate before replacing active state. A strategy must never specify code, HTML, a file path, a request or a browser permission.
-3. **Display.** A normalized order feeds a local view and optional Document Picture-in-Picture window. The new window belongs to the same application and is not an isolation boundary. The player advances the guide or starts its independent clock. There is no input from the game.
+3. **Display.** A normalized order feeds a local view and optional Document Picture-in-Picture window. The new window belongs to the same application and is not an isolation boundary. The player advances the guide or starts its independent clock. The optional HUD reader observes only visible pixels from a user-selected source.
 4. **Persistence and sharing.** The browser profile owns local data. JSON export crosses back to the filesystem only at the player's request. Another reader may handle plain text unsafely. Share orders only with updated clients and inspect personal information before sending.
 5. **Host.** Trust a supported, patched browser and OS. A malicious extension, device administrator or attacker who can replace the extracted code is beyond the app's protection. Browser sync, backups, downloads, security scans and extension traffic have their own policies.
 
@@ -35,3 +35,9 @@ See [assessment and inventory](SECURITY_ASSESSMENT.md), [OWASP guidance on DOM r
 ## v0.2 team file boundary
 
 Treat shared JSON and suggestions as untrusted. Reject duplicate keys, unsafe controls, unknown versions, conflicting seats and oversized files before display. Render text only. Preview before replacement and ignore obsolete file reads. Names and notes can reveal private information. Team exports are plaintext snapshots. Verify the sender and avoid including secrets. Check actual lobby slots before sending any number. The guide cannot verify the match or who receives a chat message.
+
+## v0.3 window permission and PNG input
+
+Only an explicit button opens the browser picker. Reject unidentified, monitor, tab and multi-track sources before rendering. The app cannot authenticate the chosen application. The user must select the correct window. Never request audio. Treat its contents as sensitive. Scripts in this app receive the full shared frame. Keep the capture indicator and a stop button available. Release tracks on stop, replacement, pagehide, failure and late chooser resolution. Network restrictions remain in force.
+
+Only accept bounded PNG dimensions and file size before local decoding, then check decoded dimensions. Use a patched browser. Pixel data, boxes and learned templates stay out of exports, persistent storage, logs and CI artifacts. CI uses only generated examples. Estimates can be stale or wrong. Do not use them for automated actions. Test OS prompts, source changes and background throttling separately.
