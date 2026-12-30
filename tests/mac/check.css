@@ -1,0 +1,17 @@
+#fixture{position:absolute;left:-200vw;top:0;width:100%;pointer-events:none}
+#diagnostic{box-sizing:border-box;width:min(590px,94%);margin:clamp(16px,6vh,64px) auto;padding:clamp(16px,4vw,34px);background:var(--base);border:1px solid var(--line);border-radius:16px}
+#diagnostic .signature,#go,#findings li{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#diagnostic .signature{font:21px Georgia,serif;color:#fff3dc;justify-content:start}
+#diagnostic .signature span{margin-left:auto;font:600 11px system-ui;letter-spacing:.14em;color:var(--accent)}
+#checkTitle{margin:24px 0 8px;font-size:clamp(28px,4vw,36px)}
+#verdict,#outcome{color:var(--muted)}
+#findings{list-style:none;padding:0;margin:20px 0}
+#findings li{border-top:1px solid var(--line);padding:10px 0;font-size:14px}
+#findings b{color:var(--green);text-align:right}
+#findings .warn{color:var(--accent)}
+#findings .fail{color:#ffac9c}
+#floating{background:var(--surface);padding:18px;border-radius:10px}
+#floating h2{font-size:21px}
+#outcome{font-size:14px;margin:6px 0 14px}
+#go{flex-wrap:wrap;margin-top:22px}
+#go a{font-weight:600;color:var(--accent)}

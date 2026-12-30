@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; font-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RTS Overlay · v0.3 preview · AoE II</title>
+<link rel="icon" href="crest.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="orders.js"></script>
+<script defer src="guides.js"></script>
+<script defer src="team.js"></script>
+<script defer src="session.js"></script>
+<script defer src="digits.js"></script>
+<script defer src="reader.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="crest.svg" alt="" width="36" height="40"> RTS Overlay</div>
+  <span class="edition">AoE II · v0.3 preview</span>
+  <nav><button id="browse">Builds</button><button id="commands" data-icon="bow">AI commands</button><button id="team" data-icon="villagers">Team</button><button id="history" data-icon="clock">Practice</button><button id="settings" data-icon="settings">Settings</button></nav>
+</header>
+<div id="message" role="status"></div>
+<section id="reader" hidden aria-labelledby="hudTitle">
+  <div class="row"><h2 id="hudTitle">HUD reader</h2><button id="hudDone" class="small">Back to guide</button></div>
+  <p class="intro">Private practice · Share only the game window. The browser receives that window without audio. Numbers are read locally from the top quarter. No upload or recording.</p>
+  <div class="actions">
+    <button class="primary" id="hudStart">Choose game window</button>
+    <button id="hudOpen">Open PNG</button>
+    <input type="file" accept="image/png" id="hudFile" hidden>
+    <button id="hudDemo">Try sample</button>
+    <button id="hudStop" hidden>Stop &amp; clear</button>
+  </div>
+  <p id="hudNotice" role="status"></p>
+  <div id="hudSetup" hidden>
+    <div class="hudTools">
+      <label>Counter<select id="hudField"></select></label>
+      <label>Brightness cutoff<input type="range" id="hudLight" min="70" max="245" value="160" step="5"></label>
+      <button id="hudZoom" class="small">Zoom in</button>
+      <button id="hudRemove" class="small">Remove counter</button>
+    </div>
+    <p class="intro">Choose a counter, then drag a box around its digits. Leave space for the value to grow. Exclude icons, slashes and nearby numbers. Repeat for each counter.</p>
+    <div id="hudViewport"><canvas id="hudFrame" aria-label="Top quarter of source for counter selection"></canvas></div>
+    <div class="hudTools">
+      <canvas id="hudCrop" width="150" height="52" aria-label="Selected counter"></canvas>
+      <strong id="hudRead"></strong>
+      <button id="hudFreeze" class="small">Freeze counter</button>
+    </div>
+    <div id="hudTraining" hidden>
+      <label>Digits in frozen sample<input id="hudDigits" inputmode="numeric" maxlength="5" autocomplete="off"></label>
+      <button id="hudTeach" class="small">Learn digits</button>
+      <button id="hudCancel" class="small">Cancel</button>
+    </div>
+    <p id="hudHelp" role="status"></p>
+    <p class="hint">Check every reading. A dash means uncertain. If digits touch, raise the cutoff. Freeze a clear sample to teach the reader your font. Stop clears all counters and learned digits. Back to guide keeps the reader active.</p>
+  </div>
+</section>
+<div id="layout">
+<aside>
+  <div class="row"><h2>Build orders</h2><button id="new" class="small" data-icon="plus">New</button></div>
+  <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="Search builds or civs" aria-label="Search builds or civilizations" maxlength="100"></label>
+  <div class="filters"><button data-filter="all" aria-pressed="true">All</button><button data-filter="stars" aria-pressed="false">Favorites</button><button data-filter="mine" aria-pressed="false">Custom</button></div>
+  <div id="library"></div>
+  <div class="fileActions">
+    <button id="backup" data-icon="download">Back up</button>
+    <button id="restoreLibrary" data-icon="book">Restore</button>
+  </div>
+  <input id="backupFile" type="file" accept=".json,application/json" hidden>
+  <button id="import" data-icon="upload">Import build order</button>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+  <p class="hint">Drop an RTS Overlay JSON file here.</p>
+</aside>
+<main>
+  <section class="hero">
+    <div class="eyebrow" id="tags"></div>
+    <h1 id="title"></h1>
+    <p id="summary"></p>
+    <div class="actions">
+      <button class="primary" id="overlay" data-icon="pip">Open overlay</button>
+      <button id="compact">Compact</button>
+      <button id="hud">HUD reader</button>
+      <button id="edit" data-icon="edit">Edit</button>
+      <button id="export" data-icon="download">Export</button>
+      <button id="remove" hidden>Delete</button>
+    </div>
+  </section>
+  <div id="slot">
+    <article id="panel">
+      <div class="row floating"><strong id="miniTitle"></strong><button id="panelCommands" class="small" aria-label="AI commands">AI</button><button id="panelTeam" class="small">Team</button><button id="panelEdit" class="small">Edit</button><button id="restore" class="small">Expand</button></div>
+      <div class="row controls">
+        <div id="timer"><button id="play" aria-label="Start timer" title="Start timer"></button><output id="elapsed" aria-label="Elapsed time" aria-live="off">00:00</output>
+          <button id="minus" title="Subtract one second">−1s</button><button id="plus" title="Add one second">+1s</button>
+        </div>
+        <button id="reset" aria-label="Restart guide" title="Restart guide" data-icon="reset"></button>
+        <label class="check" title="Advance the guide using its timestamps"><input type="checkbox" id="auto">Auto-step</label>
+        <div class="move"><button id="previous" data-icon="left" aria-label="Previous step"></button><button id="next" class="primary">Next step</button></div>
+      </div>
+      <button id="rallyRow" class="brief" hidden><strong id="rallyClock"></strong><span id="rallyText"></span></button>
+      <div id="pinRow" class="brief" hidden><span id="pinText"></span><button class="small" id="unpin">Unpin</button></div>
+      <div id="hudBar" hidden>
+        <div class="row"><strong class="eyebrow" id="hudMode"></strong><button class="small" id="hudOff">Stop &amp; clear</button></div>
+        <div id="hudValues"></div>
+        <small id="hudAdvice"></small>
+      </div>
+      <progress id="progress" max="1" value="0" aria-label="Guide completion"></progress>
+      <div class="row current"><div class="eyebrow" id="stage"></div><span id="age"></span></div>
+      <small id="comparison"></small>
+      <div id="notes" aria-live="polite"></div>
+      <div id="resources"></div>
+      <div class="upcoming" id="upcoming"></div>
+      <small id="editStatus" role="status"></small>
+      <div id="reminder" role="status"></div>
+    </article>
+    <p id="detached" hidden>Overlay open in a separate window. Close it to return the controls here.</p>
+  </div>
+  <section id="timeline">
+    <div class="row"><h2>Build sequence</h2><button id="print" data-icon="print" class="small">Print guide</button></div>
+    <ol id="sequence"></ol>
+  </section>
+</main>
+</div>
+<dialog id="dialog" aria-labelledby="heading">
+  <div class="row"><h2 id="heading"></h2><span id="editClock" hidden></span><button id="close" aria-label="Close" data-icon="close"></button></div>
+  <div id="body"></div>
+  <p role="alert" id="error"></p>
+</dialog>
+<noscript>This offline guide needs JavaScript enabled in your browser.</noscript>
+</body>
+</html>
